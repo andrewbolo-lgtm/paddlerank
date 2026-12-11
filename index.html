@@ -516,14 +516,14 @@
         // =========================================================================
         // 0. CONFIGURATION: PASTE YOUR DEPLOYED GOOGLE APPS SCRIPT /exec URL HERE
         // =========================================================================
-        const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbzlyEOx4nWiER_Vrp25GTGQ_tHCc4GKRpFGLbKiOHc4N_DU6gy3VTEUvhbz42g3zvksUw/exec';
+        const DEFAULT_API_URL = '';
 
         // --- 1. CORE APP STATE & CONSTANTS ---
         let players = [];
         let historicalMatches = [];
         let sessionMatches = [];
         let activeCourts = [];
-        let waitingBatch = []; // Persistent Locked Staging Queue ("Next Up")
+        let waitingBatch = []; // Persistent Single-Match Locked Staging Queue ("Next Up")
         let numCourts = 3;
         let matchType = 'doubles';
         let playSequence = 1;
@@ -909,7 +909,7 @@
                 sessionStorage.setItem(`prpm_pin_${code}`, pin);
                 applyServerBundle(data);
 
-                // Ensure locked waiting batch is topped up on host unlock
+                // Ensure locked waiting batch is normalized to 1 match on host unlock
                 if (currentSessionStatus === 'active') {
                     const changed = sanitizeAndReplenishQueue();
                     if (changed) { renderApp(); syncLiveStateToCloud(); }
@@ -967,7 +967,7 @@
                 sessionStorage.setItem(`prpm_pin_${code}`, pin);
                 applyServerBundle(data);
 
-                // Seed the initial Locked Waiting Batch from Ready DB players and sync
+                // Seed the initial single Locked Waiting Match (#1) from Ready DB players and sync
                 if (sanitizeAndReplenishQueue()) {
                     renderApp();
                     syncLiveStateToCloud();
@@ -1144,7 +1144,7 @@
             return true;
         }
 
-        // --- 4. MATCHMAKING ENGINE & PERSISTENT LOCKED WAITING BATCH ---
+        // --- 4. MATCHMAKING ENGINE & PERSISTENT SINGLE-MATCH LOCKED WAITING BATCH ---
         function syncCourtSlots() {
             while (activeCourts.length < numCourts) {
                 activeCourts.push({ courtNum: activeCourts.length + 1, match: null });
@@ -1157,7 +1157,7 @@
         }
 
         function getTargetQueueSize() {
-            return Math.max(2, numCourts);
+            return 1;
         }
 
         function getPlayingPlayerIds(excludeCourtNum = null) {
@@ -1256,15 +1256,20 @@
         }
 
         /**
-         * Ensures existing locked matches in waitingBatch contain only valid, Ready, non-playing players,
-         * repairs any affected slots cleanly, and appends new locked matches up to getTargetQueueSize()
-         * without disturbing unaffected locked matches.
+         * Ensures the single locked match in waitingBatch contains only valid, Ready, non-playing players,
+         * trims any excess slots to getTargetQueueSize() (1), repairs if needed, and fills #1 when empty.
          */
         function sanitizeAndReplenishQueue() {
+            const targetLen = getTargetQueueSize();
             const playingIds = getPlayingPlayerIds();
             const playerById = new Map(players.map(p => [p.id, p]));
             const expectedSize = matchType === 'doubles' ? 4 : 2;
             let mutated = false;
+
+            if (waitingBatch.length > targetLen) {
+                waitingBatch = waitingBatch.slice(0, targetLen);
+                mutated = true;
+            }
 
             // Step 1: Identify if any existing waitingBatch slot is invalid (wrong matchType, playing, missing, or not 'ready')
             const seenInQueue = new Set();
@@ -1292,8 +1297,7 @@
                 repairWaitingBatchFromSlot(firstInvalidIdx);
             }
 
-            // Step 3: Append new locked matches at the back of waitingBatch if below target capacity
-            const targetLen = getTargetQueueSize();
+            // Step 3: Populate locked match #1 if waitingBatch is below targetLen (1)
             const busy = getPlayingPlayerIds();
             const vG = new Map(), vW = new Map();
 
@@ -1321,18 +1325,14 @@
         }
 
         /**
-         * Recalculates/backfills an affected waitingBatch slot when a queued player becomes Resting/Out (or deleted):
-         * 1. Never disturbs earlier locked slots (0 .. slotIdx - 1).
-         * 2. First attempts in-place backfill using free unqueued Ready bench players so later slots stay locked too.
-         * 3. If free unqueued Ready players aren't enough, cascades from slotIdx onward (excluding live courts + earlier locked slots)
-         *    and cleanly removes any trailing incomplete match slot.
+         * Recalculates/backfills an affected waitingBatch slot when a queued player becomes Resting/Out (or deleted).
          */
         function repairWaitingBatchFromSlot(slotIdx) {
             if (slotIdx < 0 || slotIdx >= waitingBatch.length) return;
+            const targetLen = getTargetQueueSize();
             const playerById = new Map(players.map(p => [p.id, p]));
             const expectedSize = matchType === 'doubles' ? 4 : 2;
 
-            // Collect busy IDs from live courts + earlier locked waiting slots (0 .. slotIdx - 1)
             const busyEarlier = getPlayingPlayerIds();
             const vGEarlier = new Map(), vWEarlier = new Map();
             const lockedEarlier = waitingBatch.slice(0, slotIdx);
@@ -1345,8 +1345,7 @@
                 });
             });
 
-            // Also check later unaffected slots to see if we can backfill slotIdx in-place without disturbing them
-            const laterSlots = waitingBatch.slice(slotIdx + 1).filter(m => {
+            const laterSlots = waitingBatch.slice(slotIdx + 1, targetLen).filter(m => {
                 const ids = [...(m.t1Ids || []), ...(m.t2Ids || [])];
                 return m.type === matchType && ids.length === expectedSize && ids.every(id => {
                     const p = playerById.get(id);
@@ -1359,13 +1358,11 @@
 
             const inPlaceReplacement = selectOptimalMatch(busyAllOther, vGEarlier, vWEarlier, [...lockedEarlier, ...laterSlots]);
             if (inPlaceReplacement) {
-                waitingBatch = [...lockedEarlier, inPlaceReplacement, ...laterSlots];
+                waitingBatch = [...lockedEarlier, inPlaceReplacement, ...laterSlots].slice(0, targetLen);
                 return;
             }
 
-            // Otherwise, rebuild from slotIdx onward excluding live courts + earlier locked slots; incomplete trailing slot is dropped
             waitingBatch = [...lockedEarlier];
-            const targetLen = getTargetQueueSize();
             while (waitingBatch.length < targetLen) {
                 const nextM = selectOptimalMatch(busyEarlier, vGEarlier, vWEarlier, waitingBatch);
                 if (!nextM) break;
@@ -1394,7 +1391,7 @@
                     return waitingBatch.splice(i, 1)[0];
                 }
             }
-            // Fallback when waitingBatch is empty (e.g., small roster where players just came off court)
+            // Fallback when waitingBatch is empty (e.g., filling multiple open courts at once)
             const busy = new Set(playingIds);
             waitingBatch.forEach(m => [...m.t1Ids, ...m.t2Ids].forEach(id => busy.add(id)));
             return selectOptimalMatch(busy) || selectOptimalMatch(playingIds);
@@ -1415,7 +1412,7 @@
                 assigned++;
             }
 
-            // Replenish back of Locked Waiting Batch after court promotion
+            // Lock the single Next Up (#1) match after courts are filled
             sanitizeAndReplenishQueue();
 
             if (assigned === 0 && specNum !== null) {
@@ -1431,7 +1428,7 @@
             const slot = activeCourts.find(c => c.courtNum === courtNum);
             if (!slot) return;
 
-            // Prefer unqueued Ready bench players first so locked waitingBatch isn't disturbed unnecessarily
+            // Prefer unqueued Ready bench players first so locked waitingBatch #1 isn't disturbed unnecessarily
             const busyLiveAndQueued = getPlayingPlayerIds(courtNum);
             waitingBatch.forEach(m => [...m.t1Ids, ...m.t2Ids].forEach(id => busyLiveAndQueued.add(id)));
 
@@ -1537,7 +1534,7 @@
             sessionMatches.push(completedMatch);
             historicalMatches.push(completedMatch);
 
-            // Clear finished court, promote Locked Match #1 onto courtNum, shift queue, and append new locked match
+            // Clear finished court, promote Locked Match #1 onto courtNum, and draw the new single Locked Match #1
             slot.match = null;
             const promoted = promoteNextMatchForCourt();
             if (promoted) slot.match = promoted;
@@ -1613,7 +1610,7 @@
             if (matchType === type) return;
             matchType = type;
             setMatchTypeUI(type);
-            // Rebuild locked waiting queue for the new format (2v2 vs 1v1)
+            // Rebuild single locked waiting match for the new format (2v2 vs 1v1)
             waitingBatch = [];
             sanitizeAndReplenishQueue();
             updateRoleChrome();
@@ -1667,13 +1664,13 @@
             p.sessionState = next[p.sessionState || 'ready'] || 'ready';
             if (p.sessionState === 'ready' && !p.lastPlayedOrder) p.lastPlayedOrder = 0;
 
-            // Automatic Locked Waiting Batch Removal & Backfill when tagged Resting or Out
+            // Automatic Locked Waiting Match Removal & Backfill when tagged Resting or Out
             if (p.sessionState !== 'ready' && prevQueueSlotIdx !== -1) {
                 repairWaitingBatchFromSlot(prevQueueSlotIdx);
                 sanitizeAndReplenishQueue();
                 showToast(`${p.name} marked ${p.sessionState} — Next Up queue updated.`, 'info', 2200);
             } else if (p.sessionState === 'ready') {
-                // Player returned to Ready: top up open trailing waitingBatch slots without disturbing locked matches
+                // Player returned to Ready: fill #1 if currently empty without disturbing an already-locked #1 match
                 sanitizeAndReplenishQueue();
             }
 
@@ -2404,6 +2401,10 @@
                         appRole = 'host';
                         hostPin = savedPin;
                         applyServerBundle(data);
+                        if (currentSessionStatus === 'active' && sanitizeAndReplenishQueue()) {
+                            renderApp();
+                            syncLiveStateToCloud();
+                        }
                     } else {
                         const data = await apiGet({ action: 'getSession', sessionCode: savedCode });
                         appRole = 'viewer';
