@@ -141,12 +141,10 @@
 
             <!-- QM Controls (Host Mode & Dashboard Tab Only) -->
             <div id="qmControlsRow" class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-prpm-ice/50">
-                <!-- Viewer Read-Only Format Pill -->
                 <div id="viewerFormatPill" class="hidden text-[11px] font-bold text-prpm-navy/70 bg-prpm-ice/25 px-2.5 py-1 rounded-lg border border-prpm-ice/70">
-                    Live View • Auto-syncing every 12s
+                    Live View • Auto-syncing
                 </div>
 
-                <!-- Host Mutation Controls -->
                 <div id="qmControls" class="flex flex-wrap items-center gap-2 w-full sm:w-auto sm:ml-auto">
                     <div class="flex items-center gap-1.5 bg-prpm-ice/35 px-2 py-1 rounded-lg border border-prpm-ice shrink-0">
                         <span class="text-[10px] font-bold text-prpm-navy uppercase">Courts</span>
@@ -190,16 +188,16 @@
                     </div>
                 </section>
 
-                <!-- Locked Waiting Batch ("Next Up" Staging Queue) -->
+                <!-- Dynamic Next Up Staging Queue (Adapts live to finishing courts) -->
                 <section id="onDeckSection" class="bg-prpm-ice/30 border border-prpm-ice rounded-xl p-3 shadow-sm">
                     <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
                         <div class="flex items-center gap-2">
-                            <span class="text-xs font-extrabold uppercase tracking-wider text-prpm-navy">Next Up (Locked Waiting Batch)</span>
-                            <span class="text-[10px] font-bold bg-white/80 border border-prpm-ice text-prpm-navy/80 px-2 py-0.5 rounded-full">🔒 Locked</span>
+                            <span class="text-xs font-extrabold uppercase tracking-wider text-prpm-navy">Next Up (Dynamic Queue)</span>
+                            <span class="text-[10px] font-bold bg-white/85 border border-prpm-ice text-prpm-cyan px-2 py-0.5 rounded-full">⚡ Dynamic Mix</span>
                         </div>
                         <div class="flex items-center gap-1.5">
-                            <button id="btnReshuffleQueue" onclick="reshuffleWaitingBatch()" class="hidden text-[10px] font-extrabold bg-white hover:bg-prpm-cyan hover:text-white text-prpm-navy border border-prpm-ice px-2.5 py-0.5 rounded-full shadow-xs">
-                                ↻ Reshuffle Queue
+                            <button id="btnReshuffleQueue" onclick="reshuffleDynamicPreview()" class="hidden text-[10px] font-extrabold bg-white hover:bg-prpm-cyan hover:text-white text-prpm-navy border border-prpm-ice px-2.5 py-0.5 rounded-full shadow-xs">
+                                ↻ Redraw Mix
                             </button>
                             <span id="readyCountBadge" class="text-[10px] font-extrabold bg-prpm-mint text-prpm-navy px-2.5 py-0.5 rounded-full shadow-xs">0 Ready</span>
                         </div>
@@ -251,7 +249,6 @@
 
             <!-- PLAYERS DB VIEW -->
             <div id="view-players" class="view-section max-w-3xl mx-auto space-y-6">
-                <!-- Add Player (Host Only) -->
                 <div id="hostAddPlayerCard" class="bg-white p-5 rounded-xl shadow-sm border border-prpm-ice">
                     <h3 class="text-sm font-bold text-prpm-navy mb-3">Add to Database</h3>
                     <div class="flex flex-col sm:flex-row gap-3">
@@ -267,7 +264,6 @@
                     </div>
                 </div>
 
-                <!-- DB Management (Host Only) -->
                 <div id="hostDbMgmtCard" class="bg-white p-5 rounded-xl shadow-sm border border-prpm-ice">
                     <h3 class="text-sm font-bold text-prpm-navy mb-2">Database Management</h3>
                     <p class="text-xs text-prpm-navy/70 mb-4">Export players and match history to a CSV backup, or bulk-import into Google Sheets.</p>
@@ -340,19 +336,17 @@
     <!-- SESSION GATE MODAL (Landing / Two-Tier Auth) -->
     <div id="sessionGateModal" class="fixed inset-0 bg-prpm-navy/85 backdrop-blur-xs z-[120] flex items-center justify-center p-4 overflow-y-auto">
         <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden border border-prpm-ice my-auto">
-            <!-- Header -->
             <div class="bg-prpm-navy text-white p-5 flex items-center justify-between">
                 <div class="flex items-center gap-3">
                     <img src="./PRPM.png?v=2" alt="PRPM" class="h-11 w-11 rounded-xl bg-white/10 object-contain p-0.5">
                     <div>
                         <h2 class="font-extrabold text-base tracking-tight">Pickleball Rec Play Manager</h2>
-                        <p class="text-[11px] text-prpm-ice font-medium">Live Courts • Locked Queue • DUPR Ratings</p>
+                        <p class="text-[11px] text-prpm-ice font-medium">Live Courts • Dynamic Variety • Multi-Host Sync</p>
                     </div>
                 </div>
                 <button id="btnCloseGate" onclick="closeSessionGate()" class="hidden text-prpm-ice hover:text-white font-bold text-lg px-2">✕</button>
             </div>
 
-            <!-- Role Tabs -->
             <div class="grid grid-cols-2 bg-prpm-ice/30 p-1.5 gap-1.5 border-b border-prpm-ice text-xs font-extrabold">
                 <button id="gateTabViewer" onclick="switchGateTab('viewer')" class="py-2.5 rounded-xl bg-white text-prpm-navy shadow-xs">
                     👀 Join as Viewer
@@ -363,13 +357,12 @@
             </div>
 
             <div class="p-5 space-y-4">
-                <!-- Error / Status Alert -->
                 <div id="gateAlertBox" class="hidden p-3 rounded-xl text-xs font-bold border"></div>
 
                 <!-- VIEWER PANEL -->
                 <div id="gatePanelViewer" class="space-y-4">
                     <p class="text-xs text-prpm-navy/75 leading-relaxed">
-                        Enter today's <strong>Session Code</strong> shared by the Queue Master to view live courts, the locked Next Up queue, and rankings on your phone.
+                        Enter today's <strong>Session Code</strong> shared by the Queue Master to view live courts, dynamic Next Up matchups, and rankings on your phone.
                     </p>
                     <div>
                         <label class="block text-[11px] font-extrabold text-prpm-navy uppercase tracking-wider mb-1">Public Session Code</label>
@@ -391,7 +384,6 @@
                         </button>
                     </div>
 
-                    <!-- Unlock Existing Form -->
                     <div id="hostFormUnlock" class="space-y-3">
                         <div>
                             <label class="block text-[11px] font-extrabold text-prpm-navy uppercase mb-1">Session Code</label>
@@ -406,7 +398,6 @@
                         </button>
                     </div>
 
-                    <!-- Create New Session Form -->
                     <div id="hostFormCreate" class="hidden space-y-3">
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                             <div class="sm:col-span-2">
@@ -429,7 +420,7 @@
                                     <label class="text-[11px] font-extrabold text-prpm-navy uppercase">Public Code</label>
                                     <button type="button" onclick="generateRandomSessionCode()" class="text-[10px] font-bold text-prpm-cyan hover:underline">Generate</button>
                                 </div>
-                                <input type="text" id="hostCreateCode" placeholder="DGT-1211" class="w-full bg-white border border-prpm-ice rounded-xl px-3 py-2 text-sm font-mono font-extrabold uppercase text-prpm-navy focus:outline-none focus:border-prpm-cyan">
+                                <input type="text" id="hostCreateCode" placeholder="DGT-1212" class="w-full bg-white border border-prpm-ice rounded-xl px-3 py-2 text-sm font-mono font-extrabold uppercase text-prpm-navy focus:outline-none focus:border-prpm-cyan">
                             </div>
                             <div>
                                 <label class="block text-[11px] font-extrabold text-prpm-navy uppercase mb-1">Host PIN (4+ chars)</label>
@@ -443,7 +434,6 @@
                     </div>
                 </div>
 
-                <!-- Collapsible Apps Script Backend URL Override -->
                 <div class="pt-3 border-t border-prpm-ice/60">
                     <button type="button" onclick="toggleApiConfigDrawer()" class="text-[11px] font-bold text-prpm-navy/55 hover:text-prpm-cyan flex items-center gap-1">
                         ⚙️ Backend API Setup <span id="apiConfigStatusDot"></span>
@@ -460,7 +450,7 @@
         </div>
     </div>
 
-    <!-- QUICK HOST PIN UNLOCK MODAL (From Viewer Header) -->
+    <!-- QUICK HOST PIN UNLOCK MODAL -->
     <div id="quickPinModal" class="hidden fixed inset-0 bg-prpm-navy/60 z-[115] flex items-center justify-center p-4">
         <div class="bg-white rounded-xl shadow-xl w-full max-w-xs overflow-hidden border border-prpm-ice">
             <div class="p-4 border-b border-prpm-ice flex justify-between items-center bg-prpm-ice/25">
@@ -516,17 +506,18 @@
         // =========================================================================
         // 0. CONFIGURATION: PASTE YOUR DEPLOYED GOOGLE APPS SCRIPT /exec URL HERE
         // =========================================================================
-        const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbzlyEOx4nWiER_Vrp25GTGQ_tHCc4GKRpFGLbKiOHc4N_DU6gy3VTEUvhbz42g3zvksUw/exec';
+        const DEFAULT_API_URL = '';
 
         // --- 1. CORE APP STATE & CONSTANTS ---
         let players = [];
         let historicalMatches = [];
         let sessionMatches = [];
         let activeCourts = [];
-        let waitingBatch = []; // Persistent Single-Match Locked Staging Queue ("Next Up")
         let numCourts = 3;
         let matchType = 'doubles';
         let playSequence = 1;
+        let shuffleNonce = 0;
+        let stateVersion = 1;
         let benchFilter = 'checked';
         let activeTab = 'dashboard';
         let leaderboardMode = 'global';
@@ -534,23 +525,31 @@
 
         // Multi-device session & role state
         let currentSessionCode = '';
-        let currentSessionStatus = 'active'; // 'active' | 'ended'
-        let appRole = 'viewer';              // 'viewer' | 'host'
-        let hostPin = '';                    // Held in memory + sessionStorage only
+        let currentSessionStatus = 'active';
+        let appRole = 'viewer';
+        let hostPin = '';
 
-        // Sync & concurrency management
-        const POLL_INTERVAL_MS = 12000;
+        // Multi-Host fast polling & atomic mutation queue
+        const HOST_POLL_MS = 5000;
+        const VIEWER_POLL_MS = 10000;
         let pollTimer = null;
         let pendingMutations = 0;
         let syncChain = Promise.resolve();
         let isFetchingSession = false;
         const submittingCourts = new Set();
+        const scoreDraftsByMatchId = {}; // Keyed by match.id so live polls NEVER erase a Host's typed scores
 
-        // Preserved PRPM Matchmaking & DUPR/Elo Constants
+        // PRPM Matchmaking & DUPR/Elo Constants (Synced identically with Code.gs)
         const STARTING_RATING = 3.500;
         const BASE_K = 0.1;
         const VERIFIED_K = 0.02;
-        const WEIGHTS = { WAIT_INDEX: 1.8, REPEAT_PARTNER: 12.0, REPEAT_OPP: 4.0, RATING_GAP: 6.5 };
+        const WEIGHTS = {
+            WAIT_INDEX: 1.8,
+            REPEAT_PARTNER: 12.0,
+            REPEAT_OPP: 4.0,
+            RATING_GAP: 6.5,
+            BACK_TO_BACK: 2.2
+        };
 
         function esc(str) {
             return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -565,7 +564,7 @@
             return (localStorage.getItem('prpm_custom_api_url') || '').trim();
         }
 
-        function showToast(msg, tone = 'info', durationMs = 2600) {
+        function showToast(msg, tone = 'info', durationMs = 2800) {
             const el = document.getElementById('toastBanner');
             const styles = {
                 info: 'bg-prpm-navy text-white border-prpm-cyan',
@@ -586,7 +585,7 @@
             if (state === 'syncing') {
                 icon.textContent = '⟳';
                 icon.classList.add('animate-spin');
-                label.textContent = labelText || 'Saving...';
+                label.textContent = labelText || 'Syncing...';
             } else if (state === 'error') {
                 icon.textContent = '⚠';
                 icon.classList.remove('animate-spin');
@@ -594,11 +593,11 @@
             } else {
                 icon.textContent = '↻';
                 icon.classList.remove('animate-spin');
-                label.textContent = labelText || 'Synced';
+                label.textContent = labelText || 'Live';
             }
         }
 
-        // --- 2. CORS-SAFE GOOGLE APPS SCRIPT TRANSPORT & SERIALIZED QUEUE ---
+        // --- 2. CORS-SAFE TRANSPORT & AUTHORITATIVE MULTI-HOST MERGE ---
         async function apiGet(params) {
             const baseUrl = getApiUrl();
             if (!baseUrl) throw new Error('Backend API URL is not configured yet. Open "Backend API Setup" below.');
@@ -614,7 +613,6 @@
         async function apiPost(payload) {
             const baseUrl = getApiUrl();
             if (!baseUrl) throw new Error('Backend API URL is not configured yet. Open "Backend API Setup" below.');
-            // Content-Type: text/plain;charset=utf-8 prevents CORS OPTIONS preflight rejection on Google Apps Script
             const res = await fetch(baseUrl, {
                 method: 'POST',
                 headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -627,6 +625,10 @@
             return data;
         }
 
+        /**
+         * Sends an atomic mutation to Code.gs and immediately applies the returned authoritative server state
+         * so two Hosts stay 100% in sync without clobbering each other's courts or scores.
+         */
         function enqueueHostMutation(actionPayloadBuilder, onErrorMsg) {
             if (!hasHostAccess()) return Promise.resolve();
             pendingMutations++;
@@ -635,18 +637,31 @@
 
             const next = syncChain.then(async () => {
                 const payload = typeof actionPayloadBuilder === 'function' ? actionPayloadBuilder() : actionPayloadBuilder;
-                return await apiPost({
+                const response = await apiPost({
                     ...payload,
+                    baseVersion: stateVersion,
                     sessionCode: currentSessionCode,
                     hostPin: hostPin
                 });
-            }).then((res) => {
+                if (response && response.session) {
+                    // Only apply if mutations queue has drained to this response so rapid local clicks stay smooth
+                    if (pendingMutations <= 1) {
+                        applyServerBundle(response);
+                    } else if (response.session.liveState && response.session.liveState.stateVersion) {
+                        stateVersion = response.session.liveState.stateVersion;
+                    }
+                }
+                if (response && response.conflict && response.conflictReason) {
+                    showToast(response.conflictReason, 'info', 3400);
+                }
                 setSyncIndicator('idle', 'Synced');
-                return res;
+                return response;
             }).catch((err) => {
                 console.error('Sync failure:', err);
                 setSyncIndicator('error', 'Retry Sync');
                 showToast(onErrorMsg || `Sync failed: ${err.message}`, 'error', 4200);
+                // Re-pull authoritative server state on error
+                pollLatestSession(true);
             }).finally(() => {
                 pendingMutations = Math.max(0, pendingMutations - 1);
             });
@@ -679,22 +694,12 @@
                 numCourts,
                 matchType,
                 playSequence,
+                shuffleNonce,
+                stateVersion,
                 activeCourts,
-                waitingBatch,
                 sessionMatches,
                 playerStates
             };
-        }
-
-        function syncLiveStateToCloud(toastMsg = '') {
-            cacheLocalSnapshot();
-            return enqueueHostMutation(() => ({
-                action: 'syncLiveState',
-                meta: buildSessionMetaPayload(),
-                liveState: buildLiveStatePayload()
-            })).then(() => {
-                if (toastMsg) showToast(toastMsg, 'success', 1800);
-            });
         }
 
         function applyServerBundle(bundle) {
@@ -707,8 +712,9 @@
             const live = sess.liveState || {};
             const pStates = live.playerStates || {};
 
-            // Preserve any partially typed court scores in Host Mode before updating state
-            const draftScores = captureDraftCourtScores();
+            // Capture focus & cursor state if Host is currently typing in a score input
+            const focusedState = captureScoreFocusState();
+            captureDraftCourtScores();
 
             if (Array.isArray(bundle.players)) {
                 players = bundle.players.map(gp => {
@@ -736,15 +742,23 @@
             numCourts = Math.min(6, Math.max(1, parseInt(live.numCourts, 10) || 3));
             matchType = live.matchType === 'singles' ? 'singles' : 'doubles';
             playSequence = parseInt(live.playSequence, 10) || 1;
+            shuffleNonce = parseInt(live.shuffleNonce, 10) || 0;
+            stateVersion = parseInt(live.stateVersion, 10) || 1;
             activeCourts = Array.isArray(live.activeCourts) ? live.activeCourts : [];
-            waitingBatch = Array.isArray(live.waitingBatch) ? live.waitingBatch : [];
             sessionMatches = Array.isArray(live.sessionMatches) ? live.sessionMatches : [];
 
-            document.getElementById('sessionName').value = meta.sessionName || '';
-            document.getElementById('sessionLocation').value = meta.sessionLocation || '';
+            const activeEl = document.activeElement;
+            if (!activeEl || activeEl.id !== 'sessionName') {
+                document.getElementById('sessionName').value = meta.sessionName || '';
+            }
+            if (!activeEl || activeEl.id !== 'sessionLocation') {
+                document.getElementById('sessionLocation').value = meta.sessionLocation || '';
+            }
             const dEl = document.getElementById('sessionDate');
-            if (meta.sessionDate) dEl.value = meta.sessionDate;
-            else if (dEl && !dEl.value) dEl.valueAsDate = new Date();
+            if (dEl && (!activeEl || activeEl.id !== 'sessionDate')) {
+                if (meta.sessionDate) dEl.value = meta.sessionDate;
+                else if (!dEl.value) dEl.valueAsDate = new Date();
+            }
 
             document.getElementById('courtCountDisplay').textContent = numCourts;
             setMatchTypeUI(matchType);
@@ -753,7 +767,7 @@
             cacheLocalSnapshot();
             updateRoleChrome();
             renderApp();
-            restoreDraftCourtScores(draftScores);
+            restoreDraftCourtScores(focusedState);
         }
 
         function cacheLocalSnapshot() {
@@ -768,12 +782,10 @@
                     players,
                     historicalMatches
                 }));
-            } catch (e) {
-                console.warn('Local cache write skipped:', e);
-            }
+            } catch (e) {}
         }
 
-        // --- 3. TWO-TIER SESSION GATE & POLLING ---
+        // --- 3. TWO-TIER SESSION GATE & CONTINUOUS MULTI-HOST POLLING ---
         function updateApiConfigDot() {
             const dot = document.getElementById('apiConfigStatusDot');
             const inp = document.getElementById('customApiUrlInput');
@@ -786,9 +798,7 @@
                     ? '<span class="text-emerald-600 font-extrabold">(Connected)</span>'
                     : '<span class="text-red-500 font-extrabold">(URL Required)</span>';
             }
-            if (!url) {
-                document.getElementById('apiConfigDrawer').classList.remove('hidden');
-            }
+            if (!url) document.getElementById('apiConfigDrawer').classList.remove('hidden');
         }
 
         function toggleApiConfigDrawer() {
@@ -908,13 +918,6 @@
                 hostPin = pin;
                 sessionStorage.setItem(`prpm_pin_${code}`, pin);
                 applyServerBundle(data);
-
-                // Ensure locked waiting batch is normalized to 1 match on host unlock
-                if (currentSessionStatus === 'active') {
-                    const changed = sanitizeAndReplenishQueue();
-                    if (changed) { renderApp(); syncLiveStateToCloud(); }
-                }
-
                 document.getElementById('hostUnlockPin').value = '';
                 document.getElementById('sessionGateModal').classList.add('hidden');
                 startAutoPolling();
@@ -955,8 +958,9 @@
                         numCourts: 3,
                         matchType: 'doubles',
                         playSequence: 1,
+                        shuffleNonce: 0,
+                        stateVersion: 1,
                         activeCourts: initialCourts,
-                        waitingBatch: [],
                         sessionMatches: [],
                         playerStates: {}
                     }
@@ -966,12 +970,6 @@
                 hostPin = pin;
                 sessionStorage.setItem(`prpm_pin_${code}`, pin);
                 applyServerBundle(data);
-
-                // Seed the initial single Locked Waiting Match (#1) from Ready DB players and sync
-                if (sanitizeAndReplenishQueue()) {
-                    renderApp();
-                    syncLiveStateToCloud();
-                }
 
                 document.getElementById('hostCreatePin').value = '';
                 document.getElementById('sessionGateModal').classList.add('hidden');
@@ -992,6 +990,7 @@
                 hostPin = '';
                 appRole = 'viewer';
                 updateRoleChrome();
+                startAutoPolling();
                 renderApp();
                 showToast('Switched to Read-Only Viewer Mode', 'info');
             } else {
@@ -1022,11 +1021,8 @@
                 hostPin = pin;
                 sessionStorage.setItem(`prpm_pin_${currentSessionCode}`, pin);
                 applyServerBundle(data);
-                if (currentSessionStatus === 'active' && sanitizeAndReplenishQueue()) {
-                    renderApp();
-                    syncLiveStateToCloud();
-                }
                 closeQuickPinModal();
+                startAutoPolling();
                 showToast('Host Mode unlocked!', 'success');
             } catch (err) {
                 errEl.textContent = err.message;
@@ -1038,27 +1034,31 @@
 
         function startAutoPolling() {
             clearInterval(pollTimer);
+            const interval = hasHostAccess() ? HOST_POLL_MS : VIEWER_POLL_MS;
             pollTimer = setInterval(() => {
-                // In Host Mode, skip background poll if mutations are in flight or host is actively typing a score
                 if (!currentSessionCode || pendingMutations > 0 || submittingCourts.size > 0 || isFetchingSession) return;
-                if (isHost() && isScoreInputFocused()) return;
                 pollLatestSession(true);
-            }, POLL_INTERVAL_MS);
+            }, interval);
         }
 
-        function isScoreInputFocused() {
-            const active = document.activeElement;
-            return Boolean(active && active.id && (active.id.startsWith('score1-') || active.id.startsWith('score2-')));
-        }
+        // Immediately sync when switching back to browser tab / waking phone screen
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible' && currentSessionCode && pendingMutations === 0) {
+                pollLatestSession(true);
+            }
+        });
 
         async function pollLatestSession(silent = true) {
             if (!currentSessionCode || isFetchingSession) return;
             isFetchingSession = true;
-            if (!silent) setSyncIndicator('syncing', 'Refreshing...');
+            if (!silent) setSyncIndicator('syncing', 'Syncing...');
             try {
                 const data = await apiGet({ action: 'getSession', sessionCode: currentSessionCode });
                 if (pendingMutations === 0 && submittingCourts.size === 0) {
-                    applyServerBundle(data);
+                    const incomingVer = Number(data?.session?.liveState?.stateVersion || 0);
+                    if (!silent || incomingVer !== stateVersion || !incomingVer) {
+                        applyServerBundle(data);
+                    }
                     setSyncIndicator('idle', 'Live');
                 }
             } catch (err) {
@@ -1080,7 +1080,6 @@
             const hostActive = isHost();
             const hostAuthed = hasHostAccess();
 
-            // Header & Sidebar chips
             document.getElementById('headerSessionChip').textContent = currentSessionCode ? `CODE: ${currentSessionCode}` : 'NO SESSION';
             document.getElementById('sidebarCodeBadge').textContent = currentSessionCode || '---';
 
@@ -1089,7 +1088,6 @@
             const sDate = document.getElementById('sessionDate').value;
             document.getElementById('headerSessionSubtitle').textContent = [sName, sLoc, sDate].filter(Boolean).join(' • ');
 
-            // Role badge & PIN buttons
             const roleBadge = document.getElementById('roleStatusBadge');
             const roleText = document.getElementById('roleStatusText');
             const headerPinBtn = document.getElementById('headerPinBtn');
@@ -1097,7 +1095,7 @@
 
             if (hostAuthed) {
                 roleBadge.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-prpm-mint text-prpm-navy border border-prpm-navy/15';
-                roleText.textContent = 'Host Mode';
+                roleText.textContent = `Host Mode • v${stateVersion}`;
                 headerPinBtn.textContent = '🔒 Lock';
                 sidebarRoleBtn.textContent = '🔒 Lock';
             } else {
@@ -1107,16 +1105,14 @@
                 sidebarRoleBtn.textContent = '🔐 PIN';
             }
 
-            // Ended banner
             document.getElementById('endedSessionBanner').classList.toggle('hidden', currentSessionStatus !== 'ended');
 
-            // Dashboard Host vs Viewer controls
             const onDashboard = activeTab === 'dashboard';
             document.getElementById('qmControlsRow').classList.toggle('hidden', !onDashboard);
             document.getElementById('qmControls').classList.toggle('hidden', !hostActive);
             const viewerPill = document.getElementById('viewerFormatPill');
             viewerPill.classList.toggle('hidden', hostActive);
-            viewerPill.textContent = `${numCourts} Court${numCourts > 1 ? 's' : ''} • ${matchType === 'doubles' ? '2v2 Doubles' : '1v1 Singles'} • Live Auto-Sync (12s)`;
+            viewerPill.textContent = `${numCourts} Court${numCourts > 1 ? 's' : ''} • ${matchType === 'doubles' ? '2v2 Doubles' : '1v1 Singles'} • Live Sync (10s)`;
 
             document.getElementById('btnSessionMetaToggle').classList.toggle('hidden', !hostActive);
             if (!hostActive) document.getElementById('sessionMetaDrawer').classList.add('hidden');
@@ -1127,7 +1123,6 @@
             document.getElementById('rosterFilterInput').placeholder = hostActive ? 'Search or add walk-in...' : 'Search players...';
             document.getElementById('endSessionContainer').classList.toggle('hidden', !hostActive);
 
-            // Players DB Host vs Viewer controls
             document.getElementById('hostAddPlayerCard').classList.toggle('hidden', !hostAuthed);
             document.getElementById('hostDbMgmtCard').classList.toggle('hidden', !hostAuthed);
         }
@@ -1144,7 +1139,7 @@
             return true;
         }
 
-        // --- 4. MATCHMAKING ENGINE & PERSISTENT SINGLE-MATCH LOCKED WAITING BATCH ---
+        // --- 4. DETERMINISTIC DYNAMIC MATCHMAKING & "PLAYER A OR B" CONTINGENCY PROJECTION ---
         function syncCourtSlots() {
             while (activeCourts.length < numCourts) {
                 activeCourts.push({ courtNum: activeCourts.length + 1, match: null });
@@ -1156,8 +1151,16 @@
             }
         }
 
-        function getTargetQueueSize() {
-            return 1;
+        function getPlayingCourtMap() {
+            // Maps playerId -> courtNum if currently playing
+            const map = new Map();
+            for (const c of activeCourts) {
+                if (c.match) {
+                    c.match.t1Ids.forEach(id => map.set(id, c.courtNum));
+                    c.match.t2Ids.forEach(id => map.set(id, c.courtNum));
+                }
+            }
+            return map;
         }
 
         function getPlayingPlayerIds(excludeCourtNum = null) {
@@ -1171,24 +1174,26 @@
             return ids;
         }
 
-        function getQueuedPlayerMap() {
-            // Maps playerId -> 1-based slot number in waitingBatch
-            const qMap = new Map();
-            waitingBatch.forEach((m, idx) => {
-                [...(m.t1Ids || []), ...(m.t2Ids || [])].forEach(id => qMap.set(id, idx + 1));
-            });
-            return qMap;
+        // Identical FNV-1a deterministic tie-breaker hash as Code.gs
+        function seededTieScore(seedStr, playerId) {
+            const str = `${seedStr}::${playerId}`;
+            let h = 2166136261;
+            for (let i = 0; i < str.length; i++) {
+                h ^= str.charCodeAt(i);
+                h = Math.imul(h, 16777619);
+            }
+            return (h >>> 0) / 4294967295;
         }
 
-        function buildSessionHistoryMatrices(extraQueuedMatches = []) {
+        function buildSessionHistoryMatrices(ignoreCourtNum = null, extraCompletedMatch = null) {
             const pMap = new Map(), oMap = new Map();
             const key = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`);
             const inc = (map, a, b) => map.set(key(a, b), (map.get(key(a, b)) || 0) + 1);
 
             const relevant = [
                 ...sessionMatches,
-                ...activeCourts.map(c => c.match).filter(Boolean),
-                ...extraQueuedMatches.filter(Boolean)
+                ...activeCourts.filter(c => c.match && c.courtNum !== ignoreCourtNum).map(c => c.match),
+                ...(extraCompletedMatch ? [extraCompletedMatch] : [])
             ];
             for (const m of relevant) {
                 if (m.t1Ids.length === 2) inc(pMap, m.t1Ids[0], m.t1Ids[1]);
@@ -1198,23 +1203,48 @@
             return { getP: (a, b) => pMap.get(key(a, b)) || 0, getO: (a, b) => oMap.get(key(a, b)) || 0 };
         }
 
-        function selectOptimalMatch(excludedIds, virtualGames = new Map(), virtualWait = new Map(), lockedContextMatches = []) {
-            const size = matchType === 'doubles' ? 4 : 2;
+        /**
+         * Deterministic Match Selector (Mirrors Code.gs 1-to-1)
+         * Supports virtual post-finish game counts when projecting what happens if Court X finishes first.
+         */
+        function selectOptimalMatchDeterministic({
+            excludedIds = new Set(),
+            justFinishedSet = new Set(),
+            virtualExtraGameSet = new Set(),
+            virtualPlaySeq = playSequence,
+            seedStr = 'preview',
+            historyMatrices = null
+        }) {
+            const size = matchType === 'singles' ? 2 : 4;
             const eligible = players.filter(p => p.sessionState === 'ready' && !excludedIds.has(p.id));
             if (eligible.length < size) return null;
 
+            const getEffGames = p => (p.sessionMatches || 0) + (virtualExtraGameSet.has(p.id) ? 1 : 0);
+            const getEffWait = p => virtualExtraGameSet.has(p.id) ? virtualPlaySeq : (p.lastPlayedOrder || 0);
+
             const ranked = [...eligible].sort((a, b) => {
-                const gA = (a.sessionMatches || 0) + (virtualGames.get(a.id) || 0);
-                const gB = (b.sessionMatches || 0) + (virtualGames.get(b.id) || 0);
+                const gA = getEffGames(a);
+                const gB = getEffGames(b);
                 if (gA !== gB) return gA - gB;
-                const wA = virtualWait.get(a.id) ?? (a.lastPlayedOrder || 0);
-                const wB = virtualWait.get(b.id) ?? (b.lastPlayedOrder || 0);
+
+                const jfA = justFinishedSet.has(a.id) ? 1 : 0;
+                const jfB = justFinishedSet.has(b.id) ? 1 : 0;
+                if (jfA !== jfB) return jfA - jfB;
+
+                const wA = getEffWait(a);
+                const wB = getEffWait(b);
                 if (wA !== wB) return wA - wB;
-                return Math.random() - 0.5;
+
+                return seededTieScore(seedStr, a.id) - seededTieScore(seedStr, b.id);
             });
 
-            const pool = ranked.slice(0, size === 4 ? 8 : 6);
-            const { getP, getO } = buildSessionHistoryMatrices(lockedContextMatches);
+            // Fairness cap: keep everyone within +1 game of the lowest-game Ready player
+            const minGames = getEffGames(ranked[0]);
+            const fairFiltered = ranked.filter(p => getEffGames(p) <= minGames + 1);
+            const baseList = fairFiltered.length >= size ? fairFiltered : ranked;
+            const pool = baseList.slice(0, size === 4 ? 8 : 6);
+
+            const { getP, getO } = historyMatrices || buildSessionHistoryMatrices();
             let best = null, minCost = Infinity;
 
             const evaluate = (t1, t2, wCost) => {
@@ -1222,11 +1252,17 @@
                 if (t1.length === 2) sCost += WEIGHTS.REPEAT_PARTNER * getP(t1[0].id, t1[1].id);
                 if (t2.length === 2) sCost += WEIGHTS.REPEAT_PARTNER * getP(t2[0].id, t2[1].id);
                 for (const a of t1) for (const b of t2) sCost += WEIGHTS.REPEAT_OPP * getO(a.id, b.id);
-                
-                const r1 = t1.reduce((s, p) => s + (p.rating || 3.5), 0) / t1.length;
-                const r2 = t2.reduce((s, p) => s + (p.rating || 3.5), 0) / t2.length;
-                const total = wCost + sCost + (WEIGHTS.RATING_GAP * Math.abs(r1 - r2));
-                
+
+                // Mild back-to-back penalty: bench players go first UNLESS mixing 1-2 finishing players avoids repeat partners/opponents
+                let b2bPenalty = 0;
+                for (const p of [...t1, ...t2]) {
+                    if (justFinishedSet.has(p.id)) b2bPenalty += WEIGHTS.BACK_TO_BACK;
+                }
+
+                const r1 = t1.reduce((s, p) => s + (p.rating || STARTING_RATING), 0) / t1.length;
+                const r2 = t2.reduce((s, p) => s + (p.rating || STARTING_RATING), 0) / t2.length;
+                const total = wCost + b2bPenalty + sCost + (WEIGHTS.RATING_GAP * Math.abs(r1 - r2));
+
                 if (total < minCost) { minCost = total; best = { t1, t2 }; }
             };
 
@@ -1244,183 +1280,203 @@
                     evaluate([pool[i]], [pool[j]], WEIGHTS.WAIT_INDEX * (i + j));
                 }
             }
+
             if (!best) return null;
             return {
-                id: uid(),
                 type: matchType,
                 t1Ids: best.t1.map(p => p.id),
-                t2Ids: best.t2.map(p => p.id),
-                score1: null,
-                score2: null
+                t2Ids: best.t2.map(p => p.id)
             };
         }
 
         /**
-         * Ensures the single locked match in waitingBatch contains only valid, Ready, non-playing players,
-         * trims any excess slots to getTargetQueueSize() (1), repairs if needed, and fills #1 when empty.
+         * Computes the Dynamic Next Up Projection:
+         * - Case 1: An open court exists right now & enough free bench players are Ready -> pure bench matchup ready immediately.
+         * - Case 2: Courts are currently playing -> simulates the top 2 earliest-started active courts finishing first:
+         *    * If both courts finishing produce the EXACT same 4 bench players (e.g., 16+ players with fresh bench), shows that single matchup.
+         *    * If 1 slot differs (e.g., 12 players / 2 courts where 1 in-play player mixes in, or 3 bench + 1 in-play), merges inline as "Player A (C1) or Player B (C2)"!
+         *    * If 2+ slots differ depending on whether Court A or Court B finishes first, shows the compact "If Court A finishes first / OR / If Court B finishes first" split card.
          */
-        function sanitizeAndReplenishQueue() {
-            const targetLen = getTargetQueueSize();
-            const playingIds = getPlayingPlayerIds();
-            const playerById = new Map(players.map(p => [p.id, p]));
-            const expectedSize = matchType === 'doubles' ? 4 : 2;
-            let mutated = false;
+        function computeDynamicNextUpProjection() {
+            if (currentSessionStatus === 'ended') return { mode: 'ended', involvedBenchIds: new Set(), contingentPlayingIds: new Set() };
 
-            if (waitingBatch.length > targetLen) {
-                waitingBatch = waitingBatch.slice(0, targetLen);
-                mutated = true;
+            const size = matchType === 'singles' ? 2 : 4;
+            const liveRunningCourts = activeCourts
+                .filter(c => Boolean(c.match))
+                .sort((a, b) => (a.match.startedAt || 0) - (b.match.startedAt || 0) || a.courtNum - b.courtNum);
+            const hasOpenCourt = activeCourts.some(c => !c.match);
+            const playingNow = getPlayingPlayerIds();
+            const freeBenchReady = players.filter(p => p.sessionState === 'ready' && !playingNow.has(p.id));
+
+            // If an open court is waiting to be filled and enough bench players are ready right now
+            if (hasOpenCourt && freeBenchReady.length >= size) {
+                const openSlot = activeCourts.find(c => !c.match);
+                const seed = `${currentSessionCode}|fill:${playSequence}|c:${openSlot.courtNum}|n:${shuffleNonce}`;
+                const m = selectOptimalMatchDeterministic({ excludedIds: playingNow, seedStr: seed });
+                if (!m) return { mode: 'insufficient', freeCount: freeBenchReady.length, needed: size, involvedBenchIds: new Set(), contingentPlayingIds: new Set() };
+                return {
+                    mode: 'immediate',
+                    courtNum: openSlot.courtNum,
+                    match: m,
+                    involvedBenchIds: new Set([...m.t1Ids, ...m.t2Ids]),
+                    contingentPlayingIds: new Set()
+                };
             }
 
-            // Step 1: Identify if any existing waitingBatch slot is invalid (wrong matchType, playing, missing, or not 'ready')
-            const seenInQueue = new Set();
-            let firstInvalidIdx = -1;
+            // If no courts are running and bench < size
+            if (liveRunningCourts.length === 0) {
+                return { mode: 'insufficient', freeCount: freeBenchReady.length, needed: size, involvedBenchIds: new Set(), contingentPlayingIds: new Set() };
+            }
 
-            for (let i = 0; i < waitingBatch.length; i++) {
-                const m = waitingBatch[i];
-                const ids = [...(m.t1Ids || []), ...(m.t2Ids || [])];
-                const validType = m.type === matchType && ids.length === expectedSize;
-                const allEligible = validType && ids.every(id => {
-                    const p = playerById.get(id);
-                    return p && p.sessionState === 'ready' && !playingIds.has(id) && !seenInQueue.has(id);
+            // Simulate what happens when each of the top 2 longest-running live courts finishes next
+            const candidateCourts = liveRunningCourts.slice(0, 2);
+            const branches = [];
+
+            for (const cSlot of candidateCourts) {
+                const busyOther = getPlayingPlayerIds(cSlot.courtNum);
+                const courtPlayers = new Set([...cSlot.match.t1Ids, ...cSlot.match.t2Ids]);
+                const nextSeq = playSequence + 1;
+                const seed = `${currentSessionCode}|seq:${nextSeq}|c:${cSlot.courtNum}|n:${shuffleNonce}`;
+                const matrices = buildSessionHistoryMatrices(cSlot.courtNum, cSlot.match);
+
+                const projected = selectOptimalMatchDeterministic({
+                    excludedIds: busyOther,
+                    justFinishedSet: courtPlayers,
+                    virtualExtraGameSet: courtPlayers,
+                    virtualPlaySeq: nextSeq,
+                    seedStr: seed,
+                    historyMatrices: matrices
                 });
 
-                if (!allEligible) {
-                    firstInvalidIdx = i;
-                    break;
+                if (projected) {
+                    branches.push({
+                        courtNum: cSlot.courtNum,
+                        courtPlayers,
+                        match: projected
+                    });
                 }
-                ids.forEach(id => seenInQueue.add(id));
             }
 
-            // Step 2: Repair if an invalid slot was found
-            if (firstInvalidIdx !== -1) {
-                mutated = true;
-                repairWaitingBatchFromSlot(firstInvalidIdx);
+            if (branches.length === 0) {
+                const totalReady = players.filter(p => p.sessionState === 'ready').length;
+                return { mode: 'insufficient', freeCount: totalReady, needed: size, involvedBenchIds: new Set(), contingentPlayingIds: new Set() };
             }
 
-            // Step 3: Populate locked match #1 if waitingBatch is below targetLen (1)
-            const busy = getPlayingPlayerIds();
-            const vG = new Map(), vW = new Map();
-
-            waitingBatch.forEach((m, idx) => {
-                [...m.t1Ids, ...m.t2Ids].forEach(id => {
-                    busy.add(id);
-                    vG.set(id, (vG.get(id) || 0) + 1);
-                    vW.set(id, playSequence + idx + 1);
+            const involvedBenchIds = new Set();
+            const contingentPlayingIds = new Set();
+            branches.forEach(b => {
+                [...b.match.t1Ids, ...b.match.t2Ids].forEach(id => {
+                    if (playingNow.has(id)) contingentPlayingIds.add(id);
+                    else involvedBenchIds.add(id);
                 });
             });
 
-            while (waitingBatch.length < targetLen) {
-                const nextMatch = selectOptimalMatch(busy, vG, vW, waitingBatch);
-                if (!nextMatch) break;
-                waitingBatch.push(nextMatch);
-                [...nextMatch.t1Ids, ...nextMatch.t2Ids].forEach(id => {
-                    busy.add(id);
-                    vG.set(id, (vG.get(id) || 0) + 1);
-                    vW.set(id, playSequence + waitingBatch.length);
-                });
-                mutated = true;
+            if (branches.length === 1) {
+                return {
+                    mode: 'single_branch',
+                    branch: branches[0],
+                    involvedBenchIds,
+                    contingentPlayingIds
+                };
             }
 
-            return mutated;
+            // Compare Branch A (e.g. Court 1 finishes first) vs Branch B (e.g. Court 2 finishes first)
+            const bA = branches[0];
+            const bB = branches[1];
+            const canonTeam = ids => [...ids].sort().join('&');
+            const canonMatch = m => [canonTeam(m.t1Ids), canonTeam(m.t2Ids)].sort().join('::');
+
+            if (canonMatch(bA.match) === canonMatch(bB.match)) {
+                return {
+                    mode: 'identical',
+                    match: bA.match,
+                    involvedBenchIds,
+                    contingentPlayingIds
+                };
+            }
+
+            // Check if 3 of 4 players (or 1 of 2 in singles) are identical and only 1 slot swaps "Player A (C1) or Player B (C2)"!
+            const inlineMerged = tryBuildInlineOrMatch(bA, bB);
+            if (inlineMerged) {
+                return {
+                    mode: 'inline_or',
+                    merged: inlineMerged,
+                    courtA: bA.courtNum,
+                    courtB: bB.courtNum,
+                    involvedBenchIds,
+                    contingentPlayingIds
+                };
+            }
+
+            return {
+                mode: 'dual_branch',
+                branchA: bA,
+                branchB: bB,
+                involvedBenchIds,
+                contingentPlayingIds
+            };
         }
 
         /**
-         * Recalculates/backfills an affected waitingBatch slot when a queued player becomes Resting/Out (or deleted).
+         * Detects when Branch A and Branch B share all players except a single "Player A or Player B" slot
+         * and aligns the teams so we can display e.g.:
+         *   Yin & [Dabid (C1) or Jericho (C2)]  vs  Fran & Gael
          */
-        function repairWaitingBatchFromSlot(slotIdx) {
-            if (slotIdx < 0 || slotIdx >= waitingBatch.length) return;
-            const targetLen = getTargetQueueSize();
-            const playerById = new Map(players.map(p => [p.id, p]));
-            const expectedSize = matchType === 'doubles' ? 4 : 2;
+        function tryBuildInlineOrMatch(bA, bB) {
+            const allA = [...bA.match.t1Ids, ...bA.match.t2Ids];
+            const allB = [...bB.match.t1Ids, ...bB.match.t2Ids];
+            const onlyInA = allA.filter(id => !allB.includes(id));
+            const onlyInB = allB.filter(id => !allA.includes(id));
 
-            const busyEarlier = getPlayingPlayerIds();
-            const vGEarlier = new Map(), vWEarlier = new Map();
-            const lockedEarlier = waitingBatch.slice(0, slotIdx);
+            if (onlyInA.length !== 1 || onlyInB.length !== 1) return null;
+            const pA = onlyInA[0];
+            const pB = onlyInB[0];
 
-            lockedEarlier.forEach((m, idx) => {
-                [...m.t1Ids, ...m.t2Ids].forEach(id => {
-                    busyEarlier.add(id);
-                    vGEarlier.set(id, (vGEarlier.get(id) || 0) + 1);
-                    vWEarlier.set(id, playSequence + idx + 1);
-                });
-            });
+            // Verify partner alignment matches once pB is substituted for pA
+            const subTeam = ids => ids.map(id => (id === pB ? pA : id));
+            const sameSet = (arr1, arr2) => arr1.length === arr2.length && arr1.every(x => arr2.includes(x));
 
-            const laterSlots = waitingBatch.slice(slotIdx + 1, targetLen).filter(m => {
-                const ids = [...(m.t1Ids || []), ...(m.t2Ids || [])];
-                return m.type === matchType && ids.length === expectedSize && ids.every(id => {
-                    const p = playerById.get(id);
-                    return p && p.sessionState === 'ready' && !busyEarlier.has(id);
-                });
-            });
+            const bT1Sub = subTeam(bB.match.t1Ids);
+            const bT2Sub = subTeam(bB.match.t2Ids);
 
-            const busyAllOther = new Set(busyEarlier);
-            laterSlots.forEach(m => [...m.t1Ids, ...m.t2Ids].forEach(id => busyAllOther.add(id)));
+            const alignedDirect = sameSet(bA.match.t1Ids, bT1Sub) && sameSet(bA.match.t2Ids, bT2Sub);
+            const alignedFlipped = sameSet(bA.match.t1Ids, bT2Sub) && sameSet(bA.match.t2Ids, bT1Sub);
+            if (!alignedDirect && !alignedFlipped) return null;
 
-            const inPlaceReplacement = selectOptimalMatch(busyAllOther, vGEarlier, vWEarlier, [...lockedEarlier, ...laterSlots]);
-            if (inPlaceReplacement) {
-                waitingBatch = [...lockedEarlier, inPlaceReplacement, ...laterSlots].slice(0, targetLen);
-                return;
-            }
+            const buildSlot = id => (id === pA
+                ? { isOr: true, idA: pA, courtA: bA.courtNum, idB: pB, courtB: bB.courtNum }
+                : { isOr: false, id });
 
-            waitingBatch = [...lockedEarlier];
-            while (waitingBatch.length < targetLen) {
-                const nextM = selectOptimalMatch(busyEarlier, vGEarlier, vWEarlier, waitingBatch);
-                if (!nextM) break;
-                waitingBatch.push(nextM);
-                [...nextM.t1Ids, ...nextM.t2Ids].forEach(id => {
-                    busyEarlier.add(id);
-                    vGEarlier.set(id, (vGEarlier.get(id) || 0) + 1);
-                    vWEarlier.set(id, playSequence + waitingBatch.length);
-                });
-            }
+            return {
+                t1Slots: bA.match.t1Ids.map(buildSlot),
+                t2Slots: bA.match.t2Ids.map(buildSlot)
+            };
         }
 
-        function promoteNextMatchForCourt() {
-            const playingIds = getPlayingPlayerIds();
-            const playerById = new Map(players.map(p => [p.id, p]));
-            const expectedSize = matchType === 'doubles' ? 4 : 2;
-
-            // Find first locked waiting match matching current matchType whose players are all Ready & not playing
-            for (let i = 0; i < waitingBatch.length; i++) {
-                const candidate = waitingBatch[i];
-                const ids = [...(candidate.t1Ids || []), ...(candidate.t2Ids || [])];
-                if (candidate.type === matchType && ids.length === expectedSize && ids.every(id => {
-                    const p = playerById.get(id);
-                    return p && p.sessionState === 'ready' && !playingIds.has(id);
-                })) {
-                    return waitingBatch.splice(i, 1)[0];
-                }
-            }
-            // Fallback when waitingBatch is empty (e.g., filling multiple open courts at once)
-            const busy = new Set(playingIds);
-            waitingBatch.forEach(m => [...m.t1Ids, ...m.t2Ids].forEach(id => busy.add(id)));
-            return selectOptimalMatch(busy) || selectOptimalMatch(playingIds);
-        }
-
+        // --- 5. ATOMIC HOST ACTIONS ---
         function fillOpenCourts(specNum = null) {
             if (!requireHost()) return;
             syncCourtSlots();
-            sanitizeAndReplenishQueue();
 
+            // Optimistic local assignment using identical deterministic seed
             let assigned = 0;
             for (const slot of activeCourts) {
                 if (specNum !== null && slot.courtNum !== specNum) continue;
                 if (slot.match) continue;
-                const match = promoteNextMatchForCourt();
-                if (!match) break;
-                slot.match = match;
+                const busy = getPlayingPlayerIds();
+                const seed = `${currentSessionCode}|fill:${playSequence}|c:${slot.courtNum}|n:${shuffleNonce}`;
+                const m = selectOptimalMatchDeterministic({ excludedIds: busy, seedStr: seed });
+                if (!m) break;
+                slot.match = { ...m, id: uid(), score1: null, score2: null, startedAt: Date.now() };
                 assigned++;
             }
-
-            // Lock the single Next Up (#1) match after courts are filled
-            sanitizeAndReplenishQueue();
 
             if (assigned === 0 && specNum !== null) {
                 showToast('Not enough Ready players on bench.', 'error');
                 return;
             }
             renderApp();
-            syncLiveStateToCloud();
+            enqueueHostMutation({ action: 'fillCourts', courtNum: specNum });
         }
 
         function reshuffleCourt(courtNum) {
@@ -1428,48 +1484,34 @@
             const slot = activeCourts.find(c => c.courtNum === courtNum);
             if (!slot) return;
 
-            // Prefer unqueued Ready bench players first so locked waitingBatch #1 isn't disturbed unnecessarily
-            const busyLiveAndQueued = getPlayingPlayerIds(courtNum);
-            waitingBatch.forEach(m => [...m.t1Ids, ...m.t2Ids].forEach(id => busyLiveAndQueued.add(id)));
-
-            let replacement = selectOptimalMatch(busyLiveAndQueued, new Map(), new Map(), waitingBatch);
-            if (!replacement) {
-                replacement = selectOptimalMatch(getPlayingPlayerIds(courtNum));
-            }
+            shuffleNonce++;
+            const prevIds = new Set(slot.match ? [...slot.match.t1Ids, ...slot.match.t2Ids] : []);
+            const busyOther = getPlayingPlayerIds(courtNum);
+            const seed = `${currentSessionCode}|swap:${playSequence}|c:${courtNum}|n:${shuffleNonce}`;
+            const replacement = selectOptimalMatchDeterministic({
+                excludedIds: busyOther,
+                justFinishedSet: prevIds,
+                seedStr: seed
+            });
             if (!replacement) {
                 showToast('No alternative Ready players available.', 'error');
                 return;
             }
-            slot.match = replacement;
-            sanitizeAndReplenishQueue();
+            slot.match = { ...replacement, id: uid(), score1: null, score2: null, startedAt: Date.now() };
             renderApp();
-            syncLiveStateToCloud('Court matchup swapped');
-        }
-
-        function reshuffleWaitingBatch() {
-            if (!requireHost()) return;
-            waitingBatch = [];
-            sanitizeAndReplenishQueue();
-            renderApp();
-            syncLiveStateToCloud('Waiting queue redrawn');
-        }
-
-        function reshuffleWaitingSlot(slotIdx) {
-            if (!requireHost()) return;
-            if (slotIdx < 0 || slotIdx >= waitingBatch.length) return;
-            const busy = getPlayingPlayerIds();
-            waitingBatch.forEach((m, idx) => {
-                if (idx !== slotIdx) [...m.t1Ids, ...m.t2Ids].forEach(id => busy.add(id));
+            enqueueHostMutation({ action: 'reshuffleCourt', courtNum }).then(() => {
+                showToast(`Court ${courtNum} matchup swapped`, 'success', 1800);
             });
-            const otherLocked = waitingBatch.filter((_, idx) => idx !== slotIdx);
-            const redrawn = selectOptimalMatch(busy, new Map(), new Map(), otherLocked);
-            if (!redrawn) {
-                showToast('Not enough Ready players to redraw this slot.', 'error');
-                return;
-            }
-            waitingBatch[slotIdx] = redrawn;
-            renderApp();
-            syncLiveStateToCloud(`Next Up #${slotIdx + 1} redrawn`);
+        }
+
+        function reshuffleDynamicPreview() {
+            if (!requireHost()) return;
+            shuffleNonce++;
+            renderOnDeck();
+            renderBenchDrawer();
+            enqueueHostMutation({ action: 'bumpPreviewSeed' }).then(() => {
+                showToast('Next Up mix redrawn across all devices', 'success', 1800);
+            });
         }
 
         function submitCourtScore(courtNum) {
@@ -1489,73 +1531,29 @@
                 return;
             }
 
+            const submittedMatchId = m.id;
+            delete scoreDraftsByMatchId[submittedMatchId];
             submittingCourts.add(courtNum);
+            renderCourts();
 
-            // Exact PRPM Elo/DUPR Rating Calculation
-            const getR = ids => ids.reduce((s, id) => s + (players.find(x => x.id === id)?.rating || 3.5), 0) / ids.length;
-            const expected = 1 / (1 + Math.pow(10, (getR(m.t2Ids) - getR(m.t1Ids)) / 1.25));
-            const actual = s1 > s2 ? 1 : 0;
-            const pdMult = 1 + (Math.min(Math.abs(s1 - s2), 11) / 11);
-
-            playSequence++;
-            const updatedPlayerSnapshots = [];
-
-            const apply = (ids, exp, act, pd) => {
-                ids.forEach(id => {
-                    const p = players.find(x => x.id === id);
-                    if (!p) return;
-                    const delta = (p.verified ? VERIFIED_K : BASE_K) * pdMult * (act - exp);
-                    p.rating = Math.min(8.0, Math.max(2.0, p.rating + delta));
-                    p.matchesPlayed = (p.matchesPlayed || 0) + 1;
-                    p.sessionMatches = (p.sessionMatches || 0) + 1;
-                    p.sessionWins = (p.sessionWins || 0) + act;
-                    p.sessionPointDiff = (p.sessionPointDiff || 0) + pd;
-                    p.lastPlayedOrder = playSequence;
-                    updatedPlayerSnapshots.push({
-                        id: p.id,
-                        name: p.name,
-                        rating: p.rating,
-                        matchesPlayed: p.matchesPlayed,
-                        verified: Boolean(p.verified)
-                    });
-                });
-            };
-            apply(m.t1Ids, expected, actual, s1 - s2);
-            apply(m.t2Ids, 1 - expected, 1 - actual, s2 - s1);
-
-            const completedMatch = {
-                ...m,
-                score1: s1,
-                score2: s2,
-                sessionCode: currentSessionCode,
-                sessionName: (document.getElementById('sessionName').value || '').trim() || 'Open Play',
-                sessionDate: document.getElementById('sessionDate').value || ''
-            };
-            sessionMatches.push(completedMatch);
-            historicalMatches.push(completedMatch);
-
-            // Clear finished court, promote Locked Match #1 onto courtNum, and draw the new single Locked Match #1
-            slot.match = null;
-            const promoted = promoteNextMatchForCourt();
-            if (promoted) slot.match = promoted;
-            sanitizeAndReplenishQueue();
-
-            renderApp();
-
-            enqueueHostMutation(() => ({
+            // Atomic server-authoritative submission: merges cleanly even if Host 2 just scored another court!
+            enqueueHostMutation({
                 action: 'submitMatch',
-                match: completedMatch,
-                updatedPlayers: updatedPlayerSnapshots,
-                meta: buildSessionMetaPayload(),
-                liveState: buildLiveStatePayload()
-            }), `Failed saving Court ${courtNum} score. Check connection.`).then(() => {
-                showToast(`Court ${courtNum} recorded & rotated!`, 'success', 2000);
+                courtNum: courtNum,
+                matchId: submittedMatchId,
+                score1: s1,
+                score2: s2
+            }, `Failed saving Court ${courtNum} score. Check connection.`).then((res) => {
+                if (res && !res.conflict) {
+                    showToast(`Court ${courtNum} scored & rotated!`, 'success', 2200);
+                }
             }).finally(() => {
                 submittingCourts.delete(courtNum);
+                renderCourts();
             });
         }
 
-        // --- 5. QM CONTROLS & PLAYER MUTATIONS ---
+        // --- 6. NAVIGATION & PLAYER MUTATIONS ---
         function switchTab(tab) {
             activeTab = tab;
             document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
@@ -1590,10 +1588,9 @@
             numCourts = Math.min(6, Math.max(1, numCourts + delta));
             document.getElementById('courtCountDisplay').textContent = numCourts;
             syncCourtSlots();
-            sanitizeAndReplenishQueue();
             updateRoleChrome();
             renderApp();
-            syncLiveStateToCloud();
+            enqueueHostMutation({ action: 'updateConfig', numCourts });
         }
 
         function setMatchTypeUI(type) {
@@ -1610,12 +1607,11 @@
             if (matchType === type) return;
             matchType = type;
             setMatchTypeUI(type);
-            // Rebuild single locked waiting match for the new format (2v2 vs 1v1)
-            waitingBatch = [];
-            sanitizeAndReplenishQueue();
             updateRoleChrome();
             renderApp();
-            syncLiveStateToCloud(`Switched queue to ${type === 'doubles' ? '2v2 Doubles' : '1v1 Singles'}`);
+            enqueueHostMutation({ action: 'updateConfig', matchType: type }).then(() => {
+                showToast(`Format switched to ${type === 'doubles' ? '2v2 Doubles' : '1v1 Singles'}`, 'success', 1800);
+            });
         }
 
         function toggleSessionMeta() {
@@ -1626,7 +1622,9 @@
         function updateSessionMeta() {
             if (!requireHost()) return;
             updateRoleChrome();
-            syncLiveStateToCloud('Session info updated');
+            enqueueHostMutation({ action: 'updateConfig', meta: buildSessionMetaPayload() }).then(() => {
+                showToast('Session info saved', 'success', 1600);
+            });
         }
 
         function setLeaderboardMode(mode) {
@@ -1659,23 +1657,17 @@
                 return;
             }
 
-            const prevQueueSlotIdx = waitingBatch.findIndex(m => m.t1Ids.includes(id) || m.t2Ids.includes(id));
             const next = { ready: 'resting', resting: 'out', out: 'ready' };
             p.sessionState = next[p.sessionState || 'ready'] || 'ready';
             if (p.sessionState === 'ready' && !p.lastPlayedOrder) p.lastPlayedOrder = 0;
 
-            // Automatic Locked Waiting Match Removal & Backfill when tagged Resting or Out
-            if (p.sessionState !== 'ready' && prevQueueSlotIdx !== -1) {
-                repairWaitingBatchFromSlot(prevQueueSlotIdx);
-                sanitizeAndReplenishQueue();
-                showToast(`${p.name} marked ${p.sessionState} — Next Up queue updated.`, 'info', 2200);
-            } else if (p.sessionState === 'ready') {
-                // Player returned to Ready: fill #1 if currently empty without disturbing an already-locked #1 match
-                sanitizeAndReplenishQueue();
-            }
-
+            // Dynamic Next Up updates instantaneously without locking penalties
             renderApp();
-            syncLiveStateToCloud();
+            enqueueHostMutation({
+                action: 'updatePlayerSession',
+                playerId: id,
+                sessionState: p.sessionState
+            });
         }
 
         function togglePlayerPaid(id) {
@@ -1684,7 +1676,11 @@
             if (!p) return;
             p.paid = !p.paid;
             renderBenchDrawer();
-            syncLiveStateToCloud();
+            enqueueHostMutation({
+                action: 'updatePlayerSession',
+                playerId: id,
+                paid: p.paid
+            });
         }
 
         function quickAddWalkIn() {
@@ -1712,15 +1708,13 @@
             players.unshift(newP);
             inp.value = '';
             rInp.value = '';
-
-            sanitizeAndReplenishQueue();
             renderApp();
 
-            enqueueHostMutation(() => ({
+            enqueueHostMutation({
                 action: 'upsertPlayer',
                 player: { id: newP.id, name: newP.name, rating: newP.rating, matchesPlayed: 0, verified: false },
-                liveState: buildLiveStatePayload()
-            })).then(() => showToast(`Added walk-in: ${newP.name}`, 'success'));
+                initialSessionState: 'ready'
+            }).then(() => showToast(`Added walk-in: ${newP.name}`, 'success'));
         }
 
         function addPlayer() {
@@ -1748,15 +1742,13 @@
             document.getElementById('newPlayerName').value = '';
             document.getElementById('newPlayerRating').value = '';
             document.getElementById('newPlayerVerified').checked = false;
-
-            if (currentSessionStatus === 'active') sanitizeAndReplenishQueue();
             renderApp();
 
-            enqueueHostMutation(() => ({
+            enqueueHostMutation({
                 action: 'upsertPlayer',
                 player: { id: newP.id, name: newP.name, rating: newP.rating, matchesPlayed: 0, verified: newP.verified },
-                liveState: currentSessionStatus === 'active' ? buildLiveStatePayload() : undefined
-            })).then(() => showToast(`${newP.name} saved to Players DB`, 'success'));
+                initialSessionState: 'ready'
+            }).then(() => showToast(`${newP.name} saved to Players DB`, 'success'));
         }
 
         function deletePlayer(id) {
@@ -1769,17 +1761,11 @@
             if (!target) return;
             if (!confirm(`Permanently delete ${target.name} from the Google Sheets database?`)) return;
 
-            const qIdx = waitingBatch.findIndex(m => m.t1Ids.includes(id) || m.t2Ids.includes(id));
             players = players.filter(x => x.id !== id);
-            if (qIdx !== -1) repairWaitingBatchFromSlot(qIdx);
-            if (currentSessionStatus === 'active') sanitizeAndReplenishQueue();
             renderApp();
 
-            enqueueHostMutation(() => ({
-                action: 'deletePlayer',
-                playerId: id,
-                liveState: currentSessionStatus === 'active' ? buildLiveStatePayload() : undefined
-            })).then(() => showToast('Player removed from database', 'info'));
+            enqueueHostMutation({ action: 'deletePlayer', playerId: id })
+                .then(() => showToast('Player removed from database', 'info'));
         }
 
         function openEditModal(id) {
@@ -1810,33 +1796,28 @@
             closeEditModal();
             renderApp();
 
-            enqueueHostMutation(() => ({
+            enqueueHostMutation({
                 action: 'upsertPlayer',
                 player: { id: p.id, name: p.name, rating: p.rating, matchesPlayed: p.matchesPlayed || 0, verified: p.verified }
-            })).then(() => showToast(`Updated ${p.name}`, 'success'));
+            }).then(() => showToast(`Updated ${p.name}`, 'success'));
         }
 
         function endSession() {
             if (!requireHost()) return;
-            if (!confirm('End this live session? All match scores and ratings are saved permanently in Google Sheets. Live courts and the waiting queue will close.')) return;
+            if (!confirm('End this live session? All match scores and ratings are saved permanently in Google Sheets. Live courts will close.')) return;
 
             activeCourts.forEach(c => { c.match = null; });
-            waitingBatch = [];
             currentSessionStatus = 'ended';
             updateRoleChrome();
             renderApp();
 
-            enqueueHostMutation(() => ({
-                action: 'endSession',
-                meta: buildSessionMetaPayload(),
-                liveState: buildLiveStatePayload()
-            })).then(() => {
+            enqueueHostMutation({ action: 'endSession' }).then(() => {
                 showToast('Session ended & archived.', 'success');
                 switchTab('history');
             });
         }
 
-        // --- 6. CSV (RFC4180) EXPORT / CLOUD IMPORT / CACHE RESET ---
+        // --- 7. CSV (RFC4180) EXPORT / CLOUD IMPORT / CACHE RESET ---
         function csvEscape(val) { const s = String(val ?? ''); return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; }
         function parseCSV(line) {
             const out = []; let cur = '', inQ = false;
@@ -1889,35 +1870,16 @@
                     const c = parseCSV(row);
                     if (mode === 'PLAYERS' && c.length >= 5) {
                         const id = c[0] || uid();
-                        const pObj = {
+                        importedPlayers.push({
                             id,
                             name: c[1],
                             rating: parseFloat(c[2]) || STARTING_RATING,
                             matchesPlayed: parseInt(c[3], 10) || 0,
                             verified: c[4] === 'true' || c[4] === 'TRUE'
-                        };
-                        importedPlayers.push(pObj);
-                        const existing = players.find(x => x.id === id);
-                        if (existing) {
-                            existing.name = pObj.name;
-                            existing.rating = pObj.rating;
-                            existing.matchesPlayed = pObj.matchesPlayed;
-                            existing.verified = pObj.verified;
-                        } else {
-                            players.push({
-                                ...pObj,
-                                sessionState: 'ready',
-                                paid: false,
-                                sessionMatches: 0,
-                                sessionWins: 0,
-                                sessionPointDiff: 0,
-                                lastPlayedOrder: 0
-                            });
-                        }
+                        });
                     } else if (mode === 'MATCHES' && c.length >= 7) {
-                        // Support both 7-col legacy exports and 8-col ID-prefixed exports
                         const hasIdCol = c.length >= 8;
-                        const mObj = {
+                        importedMatches.push({
                             id: hasIdCol ? (c[0] || uid()) : uid(),
                             sessionCode: currentSessionCode,
                             sessionName: hasIdCol ? c[1] : c[0],
@@ -1927,21 +1889,16 @@
                             t2Ids: (hasIdCol ? c[5] : c[4]).split('|').filter(Boolean),
                             score1: parseInt(hasIdCol ? c[6] : c[5], 10) || 0,
                             score2: parseInt(hasIdCol ? c[7] : c[6], 10) || 0
-                        };
-                        importedMatches.push(mObj);
-                        historicalMatches.push(mObj);
+                        });
                     }
                 }
                 e.target.value = '';
-                if (currentSessionStatus === 'active') sanitizeAndReplenishQueue();
-                renderApp();
 
-                enqueueHostMutation(() => ({
+                enqueueHostMutation({
                     action: 'importBulk',
                     players: importedPlayers,
-                    matches: importedMatches,
-                    liveState: currentSessionStatus === 'active' ? buildLiveStatePayload() : undefined
-                })).then(() => {
+                    matches: importedMatches
+                }).then(() => {
                     showToast(`Synced ${importedPlayers.length} players & ${importedMatches.length} matches to Sheets!`, 'success', 3500);
                 });
             };
@@ -1960,28 +1917,65 @@
             openSessionGate();
         }
 
-        // --- 7. RENDERERS ---
+        // --- 8. SCORE INPUT PRESERVATION (ALLOWS POLLING EVEN WHILE HOST TYPES) ---
+        function onScoreInputChange(courtNum, teamIdx, val) {
+            const slot = activeCourts.find(c => c.courtNum === courtNum);
+            if (!slot || !slot.match) return;
+            if (!scoreDraftsByMatchId[slot.match.id]) scoreDraftsByMatchId[slot.match.id] = { s1: '', s2: '' };
+            if (teamIdx === 1) scoreDraftsByMatchId[slot.match.id].s1 = val;
+            else scoreDraftsByMatchId[slot.match.id].s2 = val;
+        }
+
+        function captureScoreFocusState() {
+            const active = document.activeElement;
+            if (!active || !active.id || (!active.id.startsWith('score1-') && !active.id.startsWith('score2-'))) return null;
+            const parts = active.id.split('-');
+            const teamIdx = parts[0] === 'score1' ? 1 : 2;
+            const courtNum = Number(parts[1]);
+            const slot = activeCourts.find(c => c.courtNum === courtNum);
+            if (!slot || !slot.match) return null;
+            return { matchId: slot.match.id, teamIdx };
+        }
+
         function captureDraftCourtScores() {
-            const drafts = {};
             activeCourts.forEach(c => {
+                if (!c.match) return;
                 const s1 = document.getElementById(`score1-${c.courtNum}`);
                 const s2 = document.getElementById(`score2-${c.courtNum}`);
-                if (s1 && s1.value !== '') drafts[`1-${c.courtNum}`] = s1.value;
-                if (s2 && s2.value !== '') drafts[`2-${c.courtNum}`] = s2.value;
-            });
-            return drafts;
-        }
-
-        function restoreDraftCourtScores(drafts) {
-            if (!drafts) return;
-            Object.keys(drafts).forEach(k => {
-                const el = document.getElementById(`score${k}`);
-                if (el && el.value === '') el.value = drafts[k];
+                if ((s1 && s1.value !== '') || (s2 && s2.value !== '')) {
+                    scoreDraftsByMatchId[c.match.id] = {
+                        s1: s1 ? s1.value : '',
+                        s2: s2 ? s2.value : ''
+                    };
+                }
             });
         }
 
+        function restoreDraftCourtScores(focusedState) {
+            activeCourts.forEach(c => {
+                if (!c.match) return;
+                const draft = scoreDraftsByMatchId[c.match.id];
+                if (draft) {
+                    const s1 = document.getElementById(`score1-${c.courtNum}`);
+                    const s2 = document.getElementById(`score2-${c.courtNum}`);
+                    if (s1 && draft.s1 !== '') s1.value = draft.s1;
+                    if (s2 && draft.s2 !== '') s2.value = draft.s2;
+                }
+                if (focusedState && focusedState.matchId === c.match.id) {
+                    const targetEl = document.getElementById(`score${focusedState.teamIdx}-${c.courtNum}`);
+                    if (targetEl) targetEl.focus();
+                }
+            });
+        }
+
+        // --- 9. RENDERERS ---
         function renderApp() {
-            if (activeTab === 'dashboard') { renderCourts(); renderOnDeck(); renderBenchDrawer(); }
+            if (activeTab === 'dashboard') {
+                const projection = computeDynamicNextUpProjection();
+                renderCourts();
+                renderOnDeck(projection);
+                renderBenchDrawer(projection);
+            }
             if (activeTab === 'players') renderPlayers();
             if (activeTab === 'leaderboard') renderLeaderboard();
             if (activeTab === 'history') renderHistory();
@@ -1991,6 +1985,13 @@
             const p = players.find(x => x.id === id);
             if (!p) return 'Unknown';
             return `${esc(p.name)} ${p.verified ? '🔵' : ''}`;
+        }
+
+        function nameWithLiveCourtTag(id, playingCourtMap) {
+            const base = nameBadge(id);
+            const cNum = playingCourtMap.get(id);
+            if (!cNum) return base;
+            return `<span class="inline-flex items-center gap-1">${base}<span class="text-[9px] font-extrabold bg-prpm-cyan/15 text-prpm-cyan border border-prpm-cyan/30 px-1 py-0.2 rounded">C${cNum}</span></span>`;
         }
 
         function renderCourts() {
@@ -2016,6 +2017,7 @@
 
                 const m = c.match;
                 const isSubmitting = submittingCourts.has(c.courtNum);
+                const draft = scoreDraftsByMatchId[m.id] || { s1: '', s2: '' };
                 const renderSide = ids => `<div class="flex flex-col gap-1 flex-1 ${hostActive ? 'text-center md:text-left' : 'text-center'}">${ids.map(id => `<div class="text-xs sm:text-sm font-bold text-prpm-navy">${nameBadge(id)}</div>`).join('')}</div>`;
 
                 if (!hostActive) {
@@ -2043,56 +2045,142 @@
                         </div>
                         <div class="flex justify-between items-center gap-2 mb-2">
                             ${renderSide(m.t1Ids)}
-                            <input type="number" id="score1-${c.courtNum}" min="0" inputmode="numeric" ${isSubmitting ? 'disabled' : ''} class="w-12 h-10 sm:w-14 sm:h-12 text-center text-lg font-bold text-prpm-navy border border-prpm-ice rounded-lg focus:outline-none focus:border-prpm-cyan bg-white">
+                            <input type="number" id="score1-${c.courtNum}" value="${esc(draft.s1)}" oninput="onScoreInputChange(${c.courtNum}, 1, this.value)" min="0" inputmode="numeric" ${isSubmitting ? 'disabled' : ''} class="w-12 h-10 sm:w-14 sm:h-12 text-center text-lg font-bold text-prpm-navy border border-prpm-ice rounded-lg focus:outline-none focus:border-prpm-cyan bg-white">
                         </div>
                         <div class="text-center text-[10px] font-extrabold text-prpm-cyan mb-2">VS</div>
                         <div class="flex justify-between items-center gap-2 mb-4">
                             ${renderSide(m.t2Ids)}
-                            <input type="number" id="score2-${c.courtNum}" min="0" inputmode="numeric" ${isSubmitting ? 'disabled' : ''} class="w-12 h-10 sm:w-14 sm:h-12 text-center text-lg font-bold text-prpm-navy border border-prpm-ice rounded-lg focus:outline-none focus:border-prpm-cyan bg-white">
+                            <input type="number" id="score2-${c.courtNum}" value="${esc(draft.s2)}" oninput="onScoreInputChange(${c.courtNum}, 2, this.value)" min="0" inputmode="numeric" ${isSubmitting ? 'disabled' : ''} class="w-12 h-10 sm:w-14 sm:h-12 text-center text-lg font-bold text-prpm-navy border border-prpm-ice rounded-lg focus:outline-none focus:border-prpm-cyan bg-white">
                         </div>
                         <button onclick="submitCourtScore(${c.courtNum})" ${isSubmitting ? 'disabled' : ''} class="w-full bg-prpm-mint hover:brightness-95 text-prpm-navy font-extrabold py-2 sm:py-2.5 rounded-lg text-sm shadow-sm transition-all active:scale-95 disabled:opacity-50">
-                            ${isSubmitting ? '⟳ Saving...' : 'Finish & Rotate'}
+                            ${isSubmitting ? '⟳ Syncing...' : 'Finish & Rotate'}
                         </button>
                     </div>`;
             }).join('');
         }
 
-        function renderOnDeck() {
+        function renderOnDeck(projectionOverride = null) {
             const list = document.getElementById('onDeckList');
-            const hostActive = isHost();
             const readyTotal = players.filter(p => p.sessionState === 'ready').length;
             document.getElementById('readyCountBadge').textContent = `${readyTotal} Ready`;
 
-            if (waitingBatch.length === 0) {
-                const playingCount = getPlayingPlayerIds().size;
-                const freeReady = Math.max(0, readyTotal - playingCount);
-                const needed = matchType === 'doubles' ? 4 : 2;
-                list.innerHTML = `<div class="text-xs text-prpm-navy/70 italic">Waiting for enough free Ready bench players to lock next match (${freeReady}/${needed} on bench).</div>`;
+            const proj = projectionOverride || computeDynamicNextUpProjection();
+            const playingCourtMap = getPlayingCourtMap();
+
+            if (proj.mode === 'ended') {
+                list.innerHTML = `<div class="text-xs text-prpm-navy/60 italic">Session has ended.</div>`;
                 return;
             }
 
-            list.innerHTML = waitingBatch.map((m, i) => `
-                <div class="bg-white border border-prpm-ice rounded-lg px-2.5 py-2 text-xs font-bold text-prpm-navy shadow-xs flex items-center justify-between gap-2">
-                    <div class="flex-1">
-                        <span class="inline-block bg-prpm-navy text-prpm-mint font-extrabold text-[10px] px-1.5 py-0.5 rounded mr-1.5">#${i + 1}</span>
-                        ${m.t1Ids.map(nameBadge).join(' & ')}
-                        <span class="text-prpm-cyan mx-1 font-extrabold">vs</span>
-                        ${m.t2Ids.map(nameBadge).join(' & ')}
-                    </div>
-                    ${hostActive
-                        ? `<button onclick="reshuffleWaitingSlot(${i})" title="Redraw slot #${i + 1}" class="text-[10px] font-bold text-prpm-navy/70 hover:text-white hover:bg-prpm-cyan bg-prpm-ice/35 px-2 py-1 rounded shrink-0">↻</button>`
-                        : ''
-                    }
-                </div>
-            `).join('');
+            if (proj.mode === 'insufficient') {
+                list.innerHTML = `<div class="text-xs text-prpm-navy/70 italic">Need at least ${proj.needed} Ready players in session to form a match (${proj.freeCount}/${proj.needed} Ready).</div>`;
+                return;
+            }
+
+            const renderMatchLine = (m) => `
+                ${m.t1Ids.map(id => nameWithLiveCourtTag(id, playingCourtMap)).join(' & ')}
+                <span class="text-prpm-cyan mx-1.5 font-extrabold">vs</span>
+                ${m.t2Ids.map(id => nameWithLiveCourtTag(id, playingCourtMap)).join(' & ')}
+            `;
+
+            // 1. Immediate open court fill available from free bench
+            if (proj.mode === 'immediate') {
+                list.innerHTML = `
+                    <div class="bg-white border border-prpm-ice rounded-lg px-3 py-2.5 text-xs font-bold text-prpm-navy shadow-xs">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-[10px] font-extrabold uppercase text-emerald-700 bg-prpm-mint/40 px-2 py-0.5 rounded">Ready Now for Court ${proj.courtNum}</span>
+                        </div>
+                        <div>${renderMatchLine(proj.match)}</div>
+                    </div>`;
+                return;
+            }
+
+            // 2. Identical bench foursome regardless of which court finishes first
+            if (proj.mode === 'identical') {
+                list.innerHTML = `
+                    <div class="bg-white border border-prpm-ice rounded-lg px-3 py-2.5 text-xs font-bold text-prpm-navy shadow-xs">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-[10px] font-extrabold text-prpm-cyan uppercase">Next Court to Finish</span>
+                            <span class="text-[10px] font-semibold text-prpm-navy/55">All 4 waiting on bench</span>
+                        </div>
+                        <div>${renderMatchLine(proj.match)}</div>
+                    </div>`;
+                return;
+            }
+
+            // 3. Single active court running (mixes bench + that court's players if needed)
+            if (proj.mode === 'single_branch') {
+                const b = proj.branch;
+                const usesInPlay = [...b.match.t1Ids, ...b.match.t2Ids].some(id => playingCourtMap.has(id));
+                list.innerHTML = `
+                    <div class="bg-white border border-prpm-ice rounded-lg px-3 py-2.5 text-xs font-bold text-prpm-navy shadow-xs">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-[10px] font-extrabold text-prpm-cyan uppercase">When Court ${b.courtNum} Finishes</span>
+                            ${usesInPlay ? `<span class="text-[10px] font-semibold text-prpm-navy/55">Includes active C${b.courtNum} player(s) for variety</span>` : ''}
+                        </div>
+                        <div>${renderMatchLine(b.match)}</div>
+                    </div>`;
+                return;
+            }
+
+            // 4. Inline "Player A (C1) or Player B (C2)" — Whoever finishes first takes the spot!
+            if (proj.mode === 'inline_or') {
+                const renderSlot = slot => {
+                    if (!slot.isOr) return nameWithLiveCourtTag(slot.id, playingCourtMap);
+                    return `<span class="inline-flex flex-wrap items-center gap-1 bg-amber-50 border border-amber-300 text-prpm-navy px-1.5 py-0.5 rounded-md">
+                        <span>${nameBadge(slot.idA)} <strong class="text-prpm-cyan text-[10px]">(C${slot.courtA})</strong></span>
+                        <span class="text-[10px] font-extrabold uppercase text-amber-700">or</span>
+                        <span>${nameBadge(slot.idB)} <strong class="text-prpm-cyan text-[10px]">(C${slot.courtB})</strong></span>
+                    </span>`;
+                };
+
+                list.innerHTML = `
+                    <div class="bg-white border border-prpm-ice rounded-lg px-3 py-2.5 text-xs font-bold text-prpm-navy shadow-xs space-y-1.5">
+                        <div class="flex flex-wrap items-center justify-between gap-1">
+                            <span class="text-[10px] font-extrabold text-prpm-cyan uppercase">Next Court to Finish (C${proj.courtA} or C${proj.courtB})</span>
+                            <span class="text-[10px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">Whoever finishes first joins</span>
+                        </div>
+                        <div class="leading-relaxed">
+                            ${proj.merged.t1Slots.map(renderSlot).join(' & ')}
+                            <span class="text-prpm-cyan mx-1.5 font-extrabold">vs</span>
+                            ${proj.merged.t2Slots.map(renderSlot).join(' & ')}
+                        </div>
+                    </div>`;
+                return;
+            }
+
+            // 5. Dual Contingency Split (When 2+ players or team pairings shift depending on whether Court A or Court B finishes first)
+            if (proj.mode === 'dual_branch') {
+                const bA = proj.branchA;
+                const bB = proj.branchB;
+                list.innerHTML = `
+                    <div class="bg-white border border-prpm-ice rounded-lg p-2.5 text-xs font-bold text-prpm-navy shadow-xs space-y-2">
+                        <div class="flex flex-wrap items-center justify-between gap-1 border-b border-prpm-ice/60 pb-1.5">
+                            <span class="text-[10px] font-extrabold text-prpm-cyan uppercase">Dynamic Matchup — Whoever Finishes First</span>
+                            <span class="text-[10px] font-semibold text-prpm-navy/60">Auto-mixes pods for variety</span>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+                            <div class="bg-prpm-ice/20 border border-prpm-ice rounded-lg p-2">
+                                <div class="text-[10px] font-extrabold text-prpm-navy/75 uppercase mb-1">If Court ${bA.courtNum} finishes first:</div>
+                                <div class="leading-snug">${renderMatchLine(bA.match)}</div>
+                            </div>
+                            <div class="bg-prpm-ice/20 border border-prpm-ice rounded-lg p-2">
+                                <div class="text-[10px] font-extrabold text-prpm-navy/75 uppercase mb-1">OR if Court ${bB.courtNum} finishes first:</div>
+                                <div class="leading-snug">${renderMatchLine(bB.match)}</div>
+                            </div>
+                        </div>
+                    </div>`;
+            }
         }
 
-        function renderBenchDrawer() {
+        function renderBenchDrawer(projectionOverride = null) {
             const list = document.getElementById('benchRosterList');
             const hostActive = isHost();
             const fStr = (document.getElementById('rosterFilterInput').value || '').toLowerCase();
-            const playingIds = getPlayingPlayerIds();
-            const queuedMap = getQueuedPlayerMap();
+            const playingCourtMap = getPlayingCourtMap();
+            const proj = projectionOverride || computeDynamicNextUpProjection();
+            const nextBenchSet = proj.involvedBenchIds || new Set();
+            const nextInPlaySet = proj.contingentPlayingIds || new Set();
 
             let pool = [...players];
             if (benchFilter === 'checked') pool = pool.filter(p => p.sessionState !== 'out');
@@ -2102,6 +2190,8 @@
 
             pool.sort((a, b) => {
                 if (a.sessionState !== b.sessionState) return a.sessionState === 'ready' ? -1 : 1;
+                const gDiff = (a.sessionMatches || 0) - (b.sessionMatches || 0);
+                if (gDiff !== 0) return gDiff;
                 return (a.lastPlayedOrder || 0) - (b.lastPlayedOrder || 0);
             });
 
@@ -2114,16 +2204,19 @@
             }
 
             list.innerHTML = pool.map(p => {
-                const isPlaying = playingIds.has(p.id);
-                const queueSlot = queuedMap.get(p.id);
+                const liveCourtNum = playingCourtMap.get(p.id);
+                const isPlaying = Boolean(liveCourtNum);
 
-                const queuePill = (!isPlaying && queueSlot)
-                    ? `<span class="text-[10px] font-extrabold bg-prpm-navy text-prpm-mint px-1.5 py-0.5 rounded">Next #${queueSlot}</span>`
-                    : '';
+                let queuePill = '';
+                if (!isPlaying && nextBenchSet.has(p.id)) {
+                    queuePill = `<span class="text-[10px] font-extrabold bg-prpm-navy text-prpm-mint px-1.5 py-0.5 rounded">Next Up</span>`;
+                } else if (isPlaying && nextInPlaySet.has(p.id)) {
+                    queuePill = `<span class="text-[10px] font-extrabold bg-amber-100 text-amber-800 border border-amber-300 px-1.5 py-0.5 rounded">Possible B2B</span>`;
+                }
 
                 let stateEl = '';
                 if (isPlaying) {
-                    stateEl = `<span class="text-[10px] font-bold text-prpm-cyan bg-prpm-ice/40 px-2 py-1 rounded border border-prpm-ice">On Court</span>`;
+                    stateEl = `<span class="text-[10px] font-bold text-prpm-cyan bg-prpm-ice/40 px-2 py-1 rounded border border-prpm-ice">Court ${liveCourtNum}</span>`;
                 } else {
                     const c = p.sessionState === 'ready'
                         ? 'bg-prpm-mint/40 text-prpm-navy border border-prpm-mint'
@@ -2150,7 +2243,7 @@
                 return `
                     <div class="flex items-center justify-between py-2 sm:px-2 hover:bg-prpm-ice/15 transition-colors">
                         <div class="flex flex-col">
-                            <div class="flex items-center gap-1.5">
+                            <div class="flex items-center gap-1.5 flex-wrap">
                                 <span class="text-xs sm:text-sm font-bold text-prpm-navy">${esc(p.name)} ${p.verified ? '🔵' : ''}</span>
                                 ${queuePill}
                             </div>
@@ -2361,7 +2454,7 @@
             }).join('');
         }
 
-        // --- 8. BOOTSTRAP & AUTO-RECONNECT ---
+        // --- 10. BOOTSTRAP & AUTO-RECONNECT ---
         async function bootApp() {
             const dEl = document.getElementById('sessionDate');
             if (dEl) dEl.valueAsDate = new Date();
@@ -2372,12 +2465,10 @@
             updateRoleChrome();
             renderApp();
 
-            // Check URL parameter (?code=XYZ) or previously joined session
             const urlCode = new URLSearchParams(window.location.search).get('code');
             const savedCode = (urlCode || localStorage.getItem('prpm_last_session_code') || '').trim().toUpperCase();
             const apiUrl = getApiUrl();
 
-            // Hydrate instant cached preview if available while connecting
             const rawSnap = localStorage.getItem('prpm_cached_snapshot');
             if (savedCode && rawSnap) {
                 try {
@@ -2401,10 +2492,6 @@
                         appRole = 'host';
                         hostPin = savedPin;
                         applyServerBundle(data);
-                        if (currentSessionStatus === 'active' && sanitizeAndReplenishQueue()) {
-                            renderApp();
-                            syncLiveStateToCloud();
-                        }
                     } else {
                         const data = await apiGet({ action: 'getSession', sessionCode: savedCode });
                         appRole = 'viewer';
