@@ -612,8 +612,10 @@
         const VIEWER_POLL_MS = 10000;
         let pollTimer = null;
         let pendingMutations = 0;
+        let mutationEpoch = 0;
         let syncChain = Promise.resolve();
         let isFetchingSession = false;
+        const legacyUnsupportedActions = new Set();
         const submittingCourts = new Set();
         const scoreDraftsByMatchId = {}; // Keyed by match.id so live polls never erase typed scores
 
@@ -734,22 +736,59 @@
         function enqueueHostMutation(actionPayloadBuilder, onErrorMsg) {
             if (!hasHostAccess()) return Promise.resolve();
             pendingMutations++;
+            mutationEpoch++;
             setSyncIndicator('syncing', 'Saving...');
             cacheLocalSnapshot();
 
+            // Capture exact point-in-time local snapshot right after optimistic UI update
+            const snapshotMeta = buildSessionMetaPayload();
+            const snapshotLiveState = JSON.parse(JSON.stringify(buildLiveStatePayload()));
+            let hadError = false;
+
             const next = syncChain.then(async () => {
                 const payload = typeof actionPayloadBuilder === 'function' ? actionPayloadBuilder() : actionPayloadBuilder;
-                const response = await apiPost({
-                    ...payload,
-                    baseVersion: stateVersion,
-                    sessionCode: currentSessionCode,
-                    hostPin: hostPin
-                });
+                let response;
+
+                if (payload && payload.action && legacyUnsupportedActions.has(payload.action)) {
+                    response = await apiPost({
+                        action: 'syncLiveState',
+                        meta: snapshotMeta,
+                        liveState: snapshotLiveState,
+                        baseVersion: 0,
+                        sessionCode: currentSessionCode,
+                        hostPin: hostPin
+                    });
+                } else {
+                    try {
+                        response = await apiPost({
+                            ...payload,
+                            baseVersion: stateVersion,
+                            sessionCode: currentSessionCode,
+                            hostPin: hostPin
+                        });
+                    } catch (postErr) {
+                        const msg = String(postErr && postErr.message ? postErr.message : postErr);
+                        if (payload && payload.action && /Unknown POST action/i.test(msg)) {
+                            legacyUnsupportedActions.add(payload.action);
+                            response = await apiPost({
+                                action: 'syncLiveState',
+                                meta: snapshotMeta,
+                                liveState: snapshotLiveState,
+                                baseVersion: 0,
+                                sessionCode: currentSessionCode,
+                                hostPin: hostPin
+                            });
+                        } else {
+                            throw postErr;
+                        }
+                    }
+                }
+
                 if (response && response.session) {
                     if (pendingMutations <= 1) {
                         applyServerBundle(response);
                     } else if (response.session.liveState && response.session.liveState.stateVersion) {
-                        stateVersion = response.session.liveState.stateVersion;
+                        stateVersion = Number(response.session.liveState.stateVersion) || stateVersion;
                     }
                 }
                 if (response && response.conflict && response.conflictReason) {
@@ -758,12 +797,15 @@
                 setSyncIndicator('idle', 'Synced');
                 return response;
             }).catch((err) => {
+                hadError = true;
                 console.error('Sync failure:', err);
                 setSyncIndicator('error', 'Retry Sync');
                 showToast(onErrorMsg || `Sync failed: ${err.message}`, 'error', 4200);
-                pollLatestSession(true);
             }).finally(() => {
                 pendingMutations = Math.max(0, pendingMutations - 1);
+                if (hadError && pendingMutations === 0) {
+                    pollLatestSession(false);
+                }
             });
 
             syncChain = next.catch(() => {});
@@ -1385,12 +1427,16 @@
         async function pollLatestSession(silent = true) {
             if (!currentSessionCode || isFetchingSession) return;
             isFetchingSession = true;
+            const pollStartEpoch = mutationEpoch;
             if (!silent) setSyncIndicator('syncing', 'Syncing...');
             try {
                 const data = await apiGet({ action: 'getSession', sessionCode: currentSessionCode });
                 if (pendingMutations === 0 && submittingCourts.size === 0) {
+                    if (silent && pollStartEpoch !== mutationEpoch) {
+                        return;
+                    }
                     const incomingVer = Number(data?.session?.liveState?.stateVersion || 0);
-                    if (!silent || incomingVer !== stateVersion || !incomingVer) {
+                    if (!silent || !incomingVer || incomingVer > stateVersion) {
                         applyServerBundle(data);
                     }
                     setSyncIndicator('idle', 'Live');
@@ -1876,6 +1922,7 @@
             syncCourtSlots();
 
             let assigned = 0;
+            const clientMatchIds = {};
             for (const slot of activeCourts) {
                 if (isCourtClosing(slot) || Number(slot.courtNum) > Number(numCourts)) continue;
                 if (specNum !== null && slot.courtNum !== specNum) continue;
@@ -1884,7 +1931,9 @@
                 const seed = `${currentSessionCode}|fill:${playSequence}|c:${slot.courtNum}|n:${shuffleNonce}`;
                 const m = selectOptimalMatchDeterministic({ excludedIds: busy, seedStr: seed });
                 if (!m) break;
-                slot.match = { ...m, id: uid(), score1: null, score2: null, startedAt: Date.now() };
+                const newId = uid();
+                slot.match = { ...m, id: newId, score1: null, score2: null, startedAt: Date.now() };
+                clientMatchIds[slot.courtNum] = newId;
                 assigned++;
             }
 
@@ -1899,7 +1948,7 @@
                 return;
             }
             renderApp();
-            enqueueHostMutation({ action: 'fillCourts', courtNum: specNum });
+            enqueueHostMutation({ action: 'fillCourts', courtNum: specNum, clientMatchIds });
         }
 
         function reshuffleCourt(courtNum) {
@@ -1922,9 +1971,11 @@
                 showToast('No alternative Ready players available.', 'error');
                 return;
             }
-            slot.match = { ...replacement, id: uid(), score1: null, score2: null, startedAt: Date.now() };
+            const newId = uid();
+            if (slot.match && slot.match.id) delete scoreDraftsByMatchId[slot.match.id];
+            slot.match = { ...replacement, id: newId, score1: null, score2: null, startedAt: Date.now() };
             renderApp();
-            enqueueHostMutation({ action: 'reshuffleCourt', courtNum }).then(() => {
+            enqueueHostMutation({ action: 'reshuffleCourt', courtNum, clientMatchId: newId }).then(() => {
                 showToast(`Court ${courtNum} matchup swapped`, 'success', 1800);
             });
         }
@@ -1940,6 +1991,7 @@
             if (!confirm(promptMsg)) return;
 
             const targetMatchId = slot.match.id;
+            const expectedPlayerKey = [...(slot.match.t1Ids || []), ...(slot.match.t2Ids || [])].slice().sort().join('|');
             delete scoreDraftsByMatchId[targetMatchId];
             slot.match = null;
             syncCourtSlots();
@@ -1948,9 +2000,62 @@
             enqueueHostMutation({
                 action: 'clearCourt',
                 courtNum: courtNum,
-                matchId: targetMatchId
+                matchId: targetMatchId,
+                expectedPlayerKey: expectedPlayerKey
             }).then(() => {
                 showToast(isClosingCourt ? `Court ${courtNum} cancelled & closed.` : `Court ${courtNum} cleared to bench.`, 'info', 2200);
+            });
+        }
+
+        function sitOutCourtPlayer(courtNum, playerId) {
+            if (!requireHost()) return;
+            if (submittingCourts.has(courtNum)) return;
+            const slot = activeCourts.find(c => c.courtNum === courtNum);
+            const p = players.find(x => x.id === playerId);
+            if (!slot || !slot.match || !p) return;
+
+            const closing = isCourtClosing(slot);
+            const promptMsg = closing
+                ? `Mark ${p.name} as Resting and cancel/close Court ${courtNum}?`
+                : `Mark ${p.name} as Resting for this round and redraw Court ${courtNum}?`;
+            if (!confirm(promptMsg)) return;
+
+            if (slot.match.id) delete scoreDraftsByMatchId[slot.match.id];
+            p.sessionState = 'resting';
+            slot.match = null;
+
+            let newMatchId = null;
+            if (closing) {
+                syncCourtSlots();
+            } else {
+                shuffleNonce++;
+                const busyOther = getPlayingPlayerIds(courtNum);
+                const seed = `${currentSessionCode}|sitout:${playSequence}|c:${courtNum}|n:${shuffleNonce}`;
+                const replacement = selectOptimalMatchDeterministic({
+                    excludedIds: busyOther,
+                    seedStr: seed
+                });
+                if (replacement) {
+                    newMatchId = uid();
+                    slot.match = { ...replacement, id: newMatchId, score1: null, score2: null, startedAt: Date.now() };
+                }
+            }
+            renderApp();
+
+            enqueueHostMutation({
+                action: 'sitOutCourtPlayer',
+                courtNum: courtNum,
+                playerId: playerId,
+                targetState: 'resting',
+                clientMatchId: newMatchId
+            }).then(() => {
+                if (closing) {
+                    showToast(`${p.name} set to Resting & Court ${courtNum} closed.`, 'info', 2400);
+                } else if (newMatchId) {
+                    showToast(`${p.name} set to Resting & Court ${courtNum} redrawn!`, 'success', 2400);
+                } else {
+                    showToast(`${p.name} set to Resting (Court ${courtNum} open — need more Ready players).`, 'info', 2800);
+                }
             });
         }
 
@@ -2597,7 +2702,10 @@
                 const closing = isCourtClosing(c);
                 const isSubmitting = submittingCourts.has(c.courtNum);
                 const draft = scoreDraftsByMatchId[m.id] || { s1: '', s2: '' };
-                const renderSide = ids => `<div class="flex flex-col gap-1 flex-1 ${hostActive ? 'text-center md:text-left' : 'text-center'}">${ids.map(id => `<div class="text-xs sm:text-sm font-bold text-prpm-navy">${nameBadge(id)}</div>`).join('')}</div>`;
+                const renderSide = ids => `<div class="flex flex-col gap-1 flex-1 ${hostActive ? 'text-left' : 'text-center'}">${ids.map(id => hostActive
+                    ? `<div class="flex items-center gap-1.5"><span class="text-xs sm:text-sm font-bold text-prpm-navy truncate">${nameBadge(id)}</span><button type="button" onclick="sitOutCourtPlayer(${c.courtNum}, '${id}')" ${isSubmitting ? 'disabled' : ''} class="text-[10px] leading-none text-prpm-navy/45 hover:text-amber-800 hover:bg-amber-100 bg-prpm-ice/25 px-1.5 py-0.5 rounded font-bold shrink-0 disabled:opacity-30" title="Player sitting out — mark Resting & redraw court">⏸</button></div>`
+                    : `<div class="text-xs sm:text-sm font-bold text-prpm-navy">${nameBadge(id)}</div>`
+                ).join('')}</div>`;
 
                 const cardBorder = closing
                     ? 'bg-amber-50/35 border-2 border-amber-300 shadow-sm'
